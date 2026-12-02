@@ -8,6 +8,7 @@ export interface ClubMember {
   id: string;
   email: string;
   name: string;
+  avatarUrl?: string;
   status: 'active' | 'inactive';
   source: string;
   joinedAtIso: string;
@@ -18,12 +19,14 @@ export interface ClubPost {
   id: string;
   authorName: string;
   authorEmail: string;
+  authorAvatar?: string;
   isAdmin: boolean;
   category: PostCategory;
   title: string;
   body: string;
   pinned: boolean;
   likes: number;
+  likedBy: string[];
   createdAtIso: string;
 }
 
@@ -32,6 +35,7 @@ export interface ClubComment {
   postId: string;
   authorName: string;
   authorEmail: string;
+  authorAvatar?: string;
   isAdmin: boolean;
   body: string;
   createdAtIso: string;
@@ -80,6 +84,7 @@ export async function getClubMemberByEmail(email: string): Promise<ClubMember | 
       id: docId,
       email: f.email?.stringValue || clean,
       name: f.name?.stringValue || clean.split('@')[0],
+      avatarUrl: f.avatarUrl?.stringValue || '',
       status: f.status?.stringValue === 'active' ? 'active' : 'inactive',
       source: f.source?.stringValue || 'gumroad',
       joinedAtIso: f.joinedAtIso?.stringValue || data.createTime || '',
@@ -107,6 +112,7 @@ export async function fetchAllClubMembers(): Promise<ClubMember[]> {
         id,
         email: f.email?.stringValue || id,
         name: f.name?.stringValue || 'Miembro',
+        avatarUrl: f.avatarUrl?.stringValue || '',
         status: f.status?.stringValue === 'active' ? 'active' : 'inactive',
         source: f.source?.stringValue || 'gumroad',
         joinedAtIso: f.joinedAtIso?.stringValue || d.createTime || '',
@@ -125,11 +131,14 @@ export async function upsertClubMember(params: {
   name: string;
   status: 'active' | 'inactive';
   source?: string;
+  avatarUrl?: string;
 }): Promise<boolean> {
   const cleanEmail = params.email.trim().toLowerCase();
   const docId = normalizeDocId(cleanEmail);
   const nowIso = new Date().toISOString();
   const existing = await getClubMemberByEmail(cleanEmail);
+  const finalAvatar =
+    params.avatarUrl !== undefined ? params.avatarUrl : existing?.avatarUrl || '';
   try {
     const res = await fetch(
       `${FS_BASE}/club_wolski_members/${encodeURIComponent(docId)}?key=${MESAYA_API_KEY}`,
@@ -140,6 +149,7 @@ export async function upsertClubMember(params: {
           fields: {
             email: { stringValue: cleanEmail },
             name: { stringValue: params.name.trim() || existing?.name || cleanEmail.split('@')[0] },
+            avatarUrl: { stringValue: finalAvatar },
             status: { stringValue: params.status },
             source: { stringValue: params.source || existing?.source || 'manual' },
             joinedAtIso: { stringValue: existing?.joinedAtIso || nowIso },
@@ -152,6 +162,21 @@ export async function upsertClubMember(params: {
   } catch {
     return false;
   }
+}
+
+export async function updateMemberProfile(params: {
+  email: string;
+  name: string;
+  avatarUrl: string;
+}): Promise<boolean> {
+  const existing = await getClubMemberByEmail(params.email);
+  return upsertClubMember({
+    email: params.email,
+    name: params.name,
+    avatarUrl: params.avatarUrl,
+    status: existing?.status || 'active',
+    source: existing?.source || 'profile',
+  });
 }
 
 // ---------- FEED POSTS ----------
@@ -167,16 +192,24 @@ export async function fetchClubPosts(): Promise<ClubPost[]> {
     const list: ClubPost[] = docs.map((d: any) => {
       const f = d.fields || {};
       const parts = String(d.name || '').split('/');
+      const likedByArr: string[] = Array.isArray(f.likedBy?.arrayValue?.values)
+        ? f.likedBy.arrayValue.values
+            .map((v: any) => String(v?.stringValue || '').trim().toLowerCase())
+            .filter(Boolean)
+        : [];
+      const uniqueLikedBy = Array.from(new Set(likedByArr));
       return {
         id: parts[parts.length - 1] || '',
         authorName: f.authorName?.stringValue || 'Miembro',
         authorEmail: f.authorEmail?.stringValue || '',
+        authorAvatar: f.authorAvatar?.stringValue || '',
         isAdmin: Boolean(f.isAdmin?.booleanValue),
         category: (f.category?.stringValue as PostCategory) || 'Preguntas',
         title: f.title?.stringValue || '',
         body: f.body?.stringValue || '',
         pinned: Boolean(f.pinned?.booleanValue),
-        likes: Number(f.likes?.integerValue || 0),
+        likes: uniqueLikedBy.length > 0 ? uniqueLikedBy.length : Number(f.likes?.integerValue || 0),
+        likedBy: uniqueLikedBy,
         createdAtIso: f.createdAtIso?.stringValue || d.createTime || '',
       };
     });
@@ -190,7 +223,9 @@ export async function fetchClubPosts(): Promise<ClubPost[]> {
   }
 }
 
-export async function createClubPost(post: Omit<ClubPost, 'id' | 'likes' | 'createdAtIso'>): Promise<ClubPost | null> {
+export async function createClubPost(
+  post: Omit<ClubPost, 'id' | 'likes' | 'likedBy' | 'createdAtIso'>
+): Promise<ClubPost | null> {
   const id = `post_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const createdAtIso = new Date().toISOString();
   try {
@@ -203,25 +238,30 @@ export async function createClubPost(post: Omit<ClubPost, 'id' | 'likes' | 'crea
           fields: {
             authorName: { stringValue: post.authorName },
             authorEmail: { stringValue: post.authorEmail },
+            authorAvatar: { stringValue: post.authorAvatar || '' },
             isAdmin: { booleanValue: post.isAdmin },
             category: { stringValue: post.category },
             title: { stringValue: post.title },
             body: { stringValue: post.body },
             pinned: { booleanValue: post.pinned },
             likes: { integerValue: '0' },
+            likedBy: { arrayValue: { values: [] } },
             createdAtIso: { stringValue: createdAtIso },
           },
         }),
       }
     );
     if (!res.ok) return null;
-    return { ...post, id, likes: 0, createdAtIso };
+    return { ...post, id, likes: 0, likedBy: [], createdAtIso };
   } catch {
     return null;
   }
 }
 
 export async function updatePostLikesOrPin(post: ClubPost): Promise<boolean> {
+  const uniqueLikedBy = Array.from(
+    new Set((post.likedBy || []).map((e) => e.trim().toLowerCase()).filter(Boolean))
+  );
   try {
     const res = await fetch(
       `${FS_BASE}/club_wolski_posts/${encodeURIComponent(post.id)}?key=${MESAYA_API_KEY}`,
@@ -232,12 +272,18 @@ export async function updatePostLikesOrPin(post: ClubPost): Promise<boolean> {
           fields: {
             authorName: { stringValue: post.authorName },
             authorEmail: { stringValue: post.authorEmail },
+            authorAvatar: { stringValue: post.authorAvatar || '' },
             isAdmin: { booleanValue: post.isAdmin },
             category: { stringValue: post.category },
             title: { stringValue: post.title },
             body: { stringValue: post.body },
             pinned: { booleanValue: post.pinned },
-            likes: { integerValue: String(post.likes) },
+            likes: { integerValue: String(uniqueLikedBy.length) },
+            likedBy: {
+              arrayValue: {
+                values: uniqueLikedBy.map((email) => ({ stringValue: email })),
+              },
+            },
             createdAtIso: { stringValue: post.createdAtIso },
           },
         }),
@@ -267,6 +313,7 @@ export async function fetchClubComments(): Promise<ClubComment[]> {
         postId: f.postId?.stringValue || '',
         authorName: f.authorName?.stringValue || 'Miembro',
         authorEmail: f.authorEmail?.stringValue || '',
+        authorAvatar: f.authorAvatar?.stringValue || '',
         isAdmin: Boolean(f.isAdmin?.booleanValue),
         body: f.body?.stringValue || '',
         createdAtIso: f.createdAtIso?.stringValue || d.createTime || '',
@@ -295,6 +342,7 @@ export async function createClubComment(
             postId: { stringValue: comment.postId },
             authorName: { stringValue: comment.authorName },
             authorEmail: { stringValue: comment.authorEmail },
+            authorAvatar: { stringValue: comment.authorAvatar || '' },
             isAdmin: { booleanValue: comment.isAdmin },
             body: { stringValue: comment.body },
             createdAtIso: { stringValue: createdAtIso },

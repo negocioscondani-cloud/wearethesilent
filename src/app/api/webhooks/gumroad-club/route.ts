@@ -61,12 +61,16 @@ export async function POST(req: Request) {
     const docUrl = `${FS_BASE}/club_wolski_members/${encodeURIComponent(docId)}?key=${FIREBASE_API_KEY}`;
 
     let joinedAtIso = nowIso;
+    let existingAvatarUrl = '';
     try {
       const getRes = await fetch(docUrl, { cache: 'no-store' });
       if (getRes.ok) {
         const existing = await getRes.json();
         if (existing?.fields?.joinedAtIso?.stringValue) {
           joinedAtIso = existing.fields.joinedAtIso.stringValue;
+        }
+        if (existing?.fields?.avatarUrl?.stringValue) {
+          existingAvatarUrl = existing.fields.avatarUrl.stringValue;
         }
       }
     } catch {
@@ -80,6 +84,7 @@ export async function POST(req: Request) {
         fields: {
           email: { stringValue: email },
           name: { stringValue: fullName },
+          avatarUrl: { stringValue: existingAvatarUrl },
           status: { stringValue: status },
           source: { stringValue: 'gumroad' },
           gumroadSubscriptionId: { stringValue: payload.subscription_id || '' },

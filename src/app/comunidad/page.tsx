@@ -8,6 +8,7 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
+  Camera,
   Check,
   CheckCircle2,
   Copy,
@@ -42,6 +43,7 @@ import {
   fetchClubEvents,
   fetchClubPosts,
   getClubMemberByEmail,
+  updateMemberProfile,
   updatePostLikesOrPin,
   upsertClubMember,
 } from '@/lib/club-wolski-client';
@@ -90,12 +92,14 @@ const DEFAULT_POSTS: ClubPost[] = [
     id: 'welcome_post',
     authorName: 'Vivienne Wolski',
     authorEmail: 'vivienne@wearethesilent.com',
+    authorAvatar: '/images/vivianne-wolski-hero.jpg',
     isAdmin: true,
     category: 'Anuncios',
     title: 'Bienvenida a Club Wolski, cariño. Empieza aquí.',
     body: 'Este es nuestro salón privado. Cada 15 días publicaremos en el Aula un episodio largo a profundidad sobre un tema específico de patrimonio, criterio y libertad financiera. Preséntate en los comentarios y cuéntanos qué tema te gustaría que trabajemos primero.',
     pinned: true,
     likes: 12,
+    likedBy: [],
     createdAtIso: '2026-12-01T15:00:00.000Z',
   },
 ];
@@ -144,6 +148,36 @@ interface ClubSession {
   email: string;
   name: string;
   isAdmin: boolean;
+  avatarUrl?: string;
+}
+
+function compressAvatarImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error('Formato de imagen no válido.'));
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('No se pudo procesar la imagen.'));
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export default function ClubWolskiPage() {
@@ -206,6 +240,14 @@ export default function ClubWolskiPage() {
   const [copiedWebhook, setCopiedWebhook] = useState(false);
   const [copiedRules, setCopiedRules] = useState(false);
 
+  // Profile modal states (photo upload + display name)
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileNameDraft, setProfileNameDraft] = useState('');
+  const [profileAvatarDraft, setProfileAvatarDraft] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileSavedMsg, setProfileSavedMsg] = useState('');
+
   // Check existing session
   useEffect(() => {
     try {
@@ -228,14 +270,15 @@ export default function ClubWolskiPage() {
     }
   }, []);
 
-  const loadCommunityData = async (isAdminUser: boolean) => {
+  const loadCommunityData = async (currentSession: ClubSession) => {
     setLoadingData(true);
     try {
-      const [fsPosts, fsComments, fsEpisodes, fsEvents] = await Promise.all([
+      const [fsPosts, fsComments, fsEpisodes, fsEvents, fsMembers] = await Promise.all([
         fetchClubPosts(),
         fetchClubComments(),
         fetchClubEpisodes(),
         fetchClubEvents(),
+        fetchAllClubMembers(),
       ]);
 
       setPosts(fsPosts.length > 0 ? fsPosts : DEFAULT_POSTS);
@@ -246,10 +289,24 @@ export default function ClubWolskiPage() {
         setSelectedEpisode(finalEps[0]);
       }
       setEvents(fsEvents.length > 0 ? fsEvents : DEFAULT_EVENTS);
+      setMembers(fsMembers);
 
-      if (isAdminUser) {
-        const fsMembers = await fetchAllClubMembers();
-        setMembers(fsMembers);
+      // Sincronizar la foto/nombre actual del usuario desde Firestore si existe
+      const me = fsMembers.find(
+        (m) => m.email.toLowerCase() === currentSession.email.toLowerCase()
+      );
+      if (me && (me.avatarUrl !== currentSession.avatarUrl || me.name !== currentSession.name)) {
+        const synced: ClubSession = {
+          ...currentSession,
+          name: me.name || currentSession.name,
+          avatarUrl: me.avatarUrl || currentSession.avatarUrl || '',
+        };
+        setSession(synced);
+        try {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(synced));
+        } catch {
+          // ignore
+        }
       }
     } finally {
       setLoadingData(false);
@@ -258,9 +315,10 @@ export default function ClubWolskiPage() {
 
   useEffect(() => {
     if (session) {
-      loadCommunityData(session.isAdmin);
+      loadCommunityData(session);
     }
-  }, [session]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.email, session?.isAdmin]);
 
   const handleMemberLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -279,6 +337,7 @@ export default function ClubWolskiPage() {
           email: member.email,
           name: member.name,
           isAdmin: false,
+          avatarUrl: member.avatarUrl || '',
         };
         setSession(nextSession);
         localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
@@ -304,12 +363,96 @@ export default function ClubWolskiPage() {
         email: 'vivienne@wearethesilent.com',
         name: 'Vivienne Wolski',
         isAdmin: true,
+        avatarUrl: '/images/vivianne-wolski-hero.jpg',
       };
       setSession(nextSession);
       localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
       setAdminPassword('');
     } else {
       setLoginError('Contraseña de administradora incorrecta.');
+    }
+  };
+
+  const openProfileModal = () => {
+    if (!session) return;
+    setProfileNameDraft(session.name);
+    setProfileAvatarDraft(session.avatarUrl || '');
+    setProfileError('');
+    setProfileSavedMsg('');
+    setShowProfileModal(true);
+  };
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    setProfileError('');
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setProfileError('Por favor selecciona una imagen (JPG, PNG o WebP).');
+      return;
+    }
+    try {
+      const compressedDataUrl = await compressAvatarImage(file);
+      setProfileAvatarDraft(compressedDataUrl);
+    } catch {
+      setProfileError('No pudimos procesar esa imagen. Intenta con otra foto.');
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+    const cleanName = profileNameDraft.trim() || session.name;
+    setProfileSaving(true);
+    setProfileError('');
+    setProfileSavedMsg('');
+    try {
+      const ok = await updateMemberProfile({
+        email: session.email,
+        name: cleanName,
+        avatarUrl: profileAvatarDraft,
+      });
+      if (!ok) {
+        setProfileError('No se pudo guardar en Firebase. Intenta de nuevo.');
+        return;
+      }
+      const nextSession: ClubSession = {
+        ...session,
+        name: cleanName,
+        avatarUrl: profileAvatarDraft,
+      };
+      setSession(nextSession);
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+      } catch {
+        // ignore
+      }
+      setMembers((prev) => {
+        const exists = prev.some((m) => m.email.toLowerCase() === session.email.toLowerCase());
+        if (exists) {
+          return prev.map((m) =>
+            m.email.toLowerCase() === session.email.toLowerCase()
+              ? { ...m, name: cleanName, avatarUrl: profileAvatarDraft }
+              : m
+          );
+        }
+        return [
+          {
+            id: session.email.toLowerCase(),
+            email: session.email.toLowerCase(),
+            name: cleanName,
+            avatarUrl: profileAvatarDraft,
+            status: 'active',
+            source: 'profile',
+            joinedAtIso: new Date().toISOString(),
+            updatedAtIso: new Date().toISOString(),
+          },
+          ...prev,
+        ];
+      });
+      setProfileSavedMsg('¡Perfil actualizado!');
+      setTimeout(() => setShowProfileModal(false), 700);
+    } finally {
+      setProfileSaving(false);
     }
   };
 
@@ -327,6 +470,7 @@ export default function ClubWolskiPage() {
       const created = await createClubPost({
         authorName: session.name,
         authorEmail: session.email,
+        authorAvatar: session.avatarUrl || '',
         isAdmin: session.isAdmin,
         category: newPostCategory,
         title: newPostTitle.trim(),
@@ -343,8 +487,28 @@ export default function ClubWolskiPage() {
     }
   };
 
+  // Solo 1 like por usuario (si ya dio like, al volver a tocarlo se quita)
   const handleLikePost = async (post: ClubPost) => {
-    const updated = { ...post, likes: post.likes + 1 };
+    if (!session) return;
+    const userEmail = session.email.trim().toLowerCase();
+    const currentLikedBy = Array.isArray(post.likedBy) ? post.likedBy : [];
+    const alreadyLiked = currentLikedBy.includes(userEmail);
+
+    const nextLikedBy = alreadyLiked
+      ? currentLikedBy.filter((e) => e !== userEmail)
+      : [...currentLikedBy, userEmail];
+
+    const updated: ClubPost = {
+      ...post,
+      likedBy: nextLikedBy,
+      likes:
+        post.id === 'welcome_post'
+          ? alreadyLiked
+            ? Math.max(0, post.likes - 1)
+            : post.likes + 1
+          : nextLikedBy.length,
+    };
+
     setPosts((prev) => prev.map((p) => (p.id === post.id ? updated : p)));
     if (post.id !== 'welcome_post') {
       await updatePostLikesOrPin(updated);
@@ -372,6 +536,7 @@ export default function ClubWolskiPage() {
       postId,
       authorName: session.name,
       authorEmail: session.email,
+      authorAvatar: session.avatarUrl || '',
       isAdmin: session.isAdmin,
       body: text,
     });
@@ -480,6 +645,27 @@ export default function ClubWolskiPage() {
         prev.map((x) => (x.email === m.email ? { ...x, status: nextStatus } : x))
       );
     }
+  };
+
+  const avatarsByEmail = useMemo(() => {
+    const map: Record<string, string> = {};
+    members.forEach((m) => {
+      if (m.email && m.avatarUrl) {
+        map[m.email.toLowerCase()] = m.avatarUrl;
+      }
+    });
+    if (session?.email && session?.avatarUrl) {
+      map[session.email.toLowerCase()] = session.avatarUrl;
+    }
+    return map;
+  }, [members, session?.email, session?.avatarUrl]);
+
+  const resolveAvatar = (email?: string, fallback?: string, isAdmin?: boolean): string => {
+    const clean = (email || '').trim().toLowerCase();
+    if (clean && avatarsByEmail[clean]) return avatarsByEmail[clean];
+    if (fallback) return fallback;
+    if (isAdmin) return '/images/vivianne-wolski-hero.jpg';
+    return '';
   };
 
   const filteredPosts = useMemo(() => {
@@ -731,16 +917,34 @@ export default function ClubWolskiPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#F7F1E6] border border-[#D8CBB8] text-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                <span className="font-medium text-[#2B1D14]">{session.name}</span>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={openProfileModal}
+                title="Editar foto de perfil y nombre"
+                className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#F7F1E6] border border-[#D8CBB8] hover:border-[#6B1F2A] text-xs transition cursor-pointer"
+              >
+                {session.avatarUrl ? (
+                  <img
+                    src={session.avatarUrl}
+                    alt={session.name}
+                    className="w-7 h-7 rounded-full object-cover border border-[#B08D57]"
+                  />
+                ) : (
+                  <span className="w-7 h-7 rounded-full bg-[#6B1F2A]/15 text-[#6B1F2A] font-headline font-bold flex items-center justify-center text-xs">
+                    {session.name.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="font-medium text-[#2B1D14] hidden sm:inline">
+                  {session.name}
+                </span>
+                <Camera className="w-3.5 h-3.5 text-[#8A7665]" />
                 {session.isAdmin && (
-                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#6B1F2A] text-[#F7F1E6]">
+                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#6B1F2A] text-[#F7F1E6] hidden md:inline">
                     Admin
                   </span>
                 )}
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={handleLogout}
@@ -896,6 +1100,14 @@ export default function ClubWolskiPage() {
                   filteredPosts.map((post) => {
                     const postComments = comments.filter((c) => c.postId === post.id);
                     const isExpanded = expandedPostId === post.id;
+                    const postAvatar = resolveAvatar(
+                      post.authorEmail,
+                      post.authorAvatar,
+                      post.isAdmin
+                    );
+                    const hasLiked =
+                      Array.isArray(post.likedBy) &&
+                      post.likedBy.includes(session.email.trim().toLowerCase());
                     return (
                       <article
                         key={post.id}
@@ -905,9 +1117,17 @@ export default function ClubWolskiPage() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-[#6B1F2A]/15 text-[#6B1F2A] font-headline font-bold flex items-center justify-center text-sm">
-                              {post.authorName.charAt(0).toUpperCase()}
-                            </div>
+                            {postAvatar ? (
+                              <img
+                                src={postAvatar}
+                                alt={post.authorName}
+                                className="w-9 h-9 rounded-full object-cover border border-[#B08D57] shrink-0"
+                              />
+                            ) : (
+                              <div className="w-9 h-9 rounded-full bg-[#6B1F2A]/15 text-[#6B1F2A] font-headline font-bold flex items-center justify-center text-sm shrink-0">
+                                {post.authorName.charAt(0).toUpperCase()}
+                              </div>
+                            )}
                             <div>
                               <div className="flex items-center gap-2">
                                 <span className="text-xs font-semibold text-[#2B1D14]">
@@ -956,9 +1176,16 @@ export default function ClubWolskiPage() {
                           <button
                             type="button"
                             onClick={() => handleLikePost(post)}
-                            className="inline-flex items-center gap-1.5 hover:text-[#6B1F2A] transition cursor-pointer"
+                            title={hasLiked ? 'Quitar me gusta' : 'Dar me gusta'}
+                            className={`inline-flex items-center gap-1.5 transition cursor-pointer ${
+                              hasLiked
+                                ? 'text-[#6B1F2A] font-semibold'
+                                : 'hover:text-[#6B1F2A]'
+                            }`}
                           >
-                            <Heart className="w-4 h-4" />
+                            <Heart
+                              className={`w-4 h-4 ${hasLiked ? 'fill-[#6B1F2A] text-[#6B1F2A]' : ''}`}
+                            />
                             <span>{post.likes}</span>
                           </button>
 
@@ -978,27 +1205,47 @@ export default function ClubWolskiPage() {
                         {/* Comments Area */}
                         {isExpanded && (
                           <div className="pt-3 border-t border-[#D8CBB8]/60 space-y-3">
-                            {postComments.map((c) => (
-                              <div
-                                key={c.id}
-                                className="p-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8]/70 space-y-1"
-                              >
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs font-semibold text-[#2B1D14]">
-                                    {c.authorName}
-                                  </span>
-                                  {c.isAdmin && (
-                                    <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#6B1F2A] text-[#F7F1E6]">
-                                      Vivienne
+                            {postComments.map((c) => {
+                              const commentAvatar = resolveAvatar(
+                                c.authorEmail,
+                                c.authorAvatar,
+                                c.isAdmin
+                              );
+                              return (
+                                <div
+                                  key={c.id}
+                                  className="p-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8]/70 space-y-1.5"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    {commentAvatar ? (
+                                      <img
+                                        src={commentAvatar}
+                                        alt={c.authorName}
+                                        className="w-6 h-6 rounded-full object-cover border border-[#B08D57] shrink-0"
+                                      />
+                                    ) : (
+                                      <span className="w-6 h-6 rounded-full bg-[#6B1F2A]/15 text-[#6B1F2A] font-headline font-bold flex items-center justify-center text-[11px] shrink-0">
+                                        {c.authorName.charAt(0).toUpperCase()}
+                                      </span>
+                                    )}
+                                    <span className="text-xs font-semibold text-[#2B1D14]">
+                                      {c.authorName}
                                     </span>
-                                  )}
-                                  <span className="text-[10px] text-[#8A7665]">
-                                    {formatDate(c.createdAtIso)}
-                                  </span>
+                                    {c.isAdmin && (
+                                      <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#6B1F2A] text-[#F7F1E6]">
+                                        Vivienne
+                                      </span>
+                                    )}
+                                    <span className="text-[10px] text-[#8A7665]">
+                                      {formatDate(c.createdAtIso)}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs sm:text-sm text-[#5C4A3E] pl-8">
+                                    {c.body}
+                                  </p>
                                 </div>
-                                <p className="text-xs sm:text-sm text-[#5C4A3E]">{c.body}</p>
-                              </div>
-                            ))}
+                              );
+                            })}
 
                             <div className="flex items-center gap-2">
                               <input
@@ -1618,6 +1865,105 @@ export default function ClubWolskiPage() {
               className="w-full py-3.5 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] text-xs font-mono uppercase tracking-wider cursor-pointer"
             >
               {savingEv ? 'Guardando...' : 'Guardar en Calendario'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL: MI PERFIL (SUBIR FOTO DE PERFIL Y NOMBRE) */}
+      {showProfileModal && (
+        <div
+          onClick={() => setShowProfileModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSaveProfile}
+            className="max-w-md w-full rounded-3xl bg-[#FAF5EC] border border-[#B08D57] p-6 sm:p-8 space-y-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="block text-[10px] font-mono uppercase tracking-[0.22em] text-[#6B1F2A]">
+                  Club Wolski
+                </span>
+                <h3 className="font-headline text-2xl text-[#2B1D14]">Mi Perfil</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(false)}
+                className="p-1 text-[#8A7665] hover:text-[#2B1D14] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Avatar Preview + Upload Button */}
+            <div className="flex flex-col items-center gap-3 py-2">
+              <div className="relative">
+                {profileAvatarDraft ? (
+                  <img
+                    src={profileAvatarDraft}
+                    alt={profileNameDraft || 'Foto de perfil'}
+                    className="w-24 h-24 rounded-full object-cover border-2 border-[#B08D57] shadow-md"
+                  />
+                ) : (
+                  <div className="w-24 h-24 rounded-full bg-[#6B1F2A]/15 text-[#6B1F2A] font-headline text-3xl font-bold flex items-center justify-center border-2 border-[#D8CBB8]">
+                    {(profileNameDraft || session.name).charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <label className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] flex items-center justify-center shadow-md cursor-pointer transition">
+                  <Camera className="w-4 h-4" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <label className="text-xs font-mono uppercase tracking-wider text-[#6B1F2A] hover:underline cursor-pointer">
+                <span>{profileAvatarDraft ? 'Cambiar foto de perfil' : 'Subir foto de perfil'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarFileChange}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-mono uppercase tracking-[0.18em] text-[#5C4A3E] mb-1.5">
+                Nombre visible en la comunidad
+              </label>
+              <input
+                type="text"
+                required
+                value={profileNameDraft}
+                onChange={(e) => setProfileNameDraft(e.target.value)}
+                placeholder="Tu nombre..."
+                className="w-full px-4 py-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] focus:border-[#6B1F2A] text-sm text-[#2B1D14] focus:outline-none"
+              />
+            </div>
+
+            {profileError && (
+              <p className="text-xs text-[#6B1F2A] bg-[#6B1F2A]/10 px-3 py-2 rounded-xl text-center">
+                {profileError}
+              </p>
+            )}
+            {profileSavedMsg && (
+              <p className="text-xs text-emerald-800 bg-emerald-100 px-3 py-2 rounded-xl text-center font-medium">
+                {profileSavedMsg}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={profileSaving}
+              className="w-full py-3.5 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] disabled:opacity-60 text-[#F7F1E6] text-xs font-mono uppercase tracking-[0.2em] transition cursor-pointer"
+            >
+              {profileSaving ? 'Guardando perfil...' : 'Guardar cambios'}
             </button>
           </form>
         </div>
