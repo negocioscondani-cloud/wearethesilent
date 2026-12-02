@@ -221,7 +221,20 @@ export default function ClubWolskiPage() {
   const [adminPassword, setAdminPassword] = useState('');
 
   // Main Skool-style Tabs
-  const [activeTab, setActiveTab] = useState<'feed' | 'aula' | 'calendario' | 'admin'>('feed');
+  const [activeTab, setActiveTab] = useState<'feed' | 'aula' | 'calendario' | 'vivienne' | 'admin'>('feed');
+
+  // Chat con Vivienne IA states
+  const [chatMessages, setChatMessages] = useState<Array<{ role: 'user' | 'model'; text: string }>>([
+    {
+      role: 'model',
+      text: 'Hola, cariño. Bienvenida a nuestro salón privado. Cuéntame en qué parte del programa estás o compárteme tus números (ingreso, deudas o meta) y lo ordenamos juntas paso a paso.',
+    },
+  ]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatSending, setChatSending] = useState(false);
+  const [chatError, setChatError] = useState('');
+  const [dailyChatCount, setDailyChatCount] = useState(0);
+  const DAILY_CHAT_LIMIT = 20;
 
   // Data states
   const [posts, setPosts] = useState<ClubPost[]>([]);
@@ -295,6 +308,9 @@ export default function ClubWolskiPage() {
         const parsedComp = JSON.parse(rawComp);
         if (Array.isArray(parsedComp)) setCompletedEpIds(parsedComp);
       }
+      const chatUsageKey = `club_wolski_chat_count_${getLocalTodayYmd()}`;
+      const rawCount = Number(localStorage.getItem(chatUsageKey) || 0);
+      if (!isNaN(rawCount)) setDailyChatCount(rawCount);
     } catch {
       // ignore
     } finally {
@@ -705,6 +721,58 @@ export default function ClubWolskiPage() {
     }
   };
 
+  const handleSendChatToVivienne = async (customText?: string) => {
+    if (!session || chatSending) return;
+    const text = (customText ?? chatInput).trim();
+    if (!text) return;
+    setChatError('');
+
+    if (!session.isAdmin && dailyChatCount >= DAILY_CHAT_LIMIT) {
+      setChatError(
+        `Alcanzaste tu límite de ${DAILY_CHAT_LIMIT} consultas diarias con Vivienne. Mañana volvemos a conversar, cariño.`
+      );
+      return;
+    }
+
+    const nextHistory: Array<{ role: 'user' | 'model'; text: string }> = [
+      ...chatMessages,
+      { role: 'user', text },
+    ];
+    setChatMessages(nextHistory);
+    setChatInput('');
+    setChatSending(true);
+
+    try {
+      const res = await fetch('/api/club-wolski/vivienne-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: session.email,
+          name: session.name,
+          messages: nextHistory,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setChatError(data?.error || 'No se pudo conectar con Vivienne. Intenta de nuevo.');
+        return;
+      }
+
+      setChatMessages((prev) => [...prev, { role: 'model', text: data.reply }]);
+      const nextCount = dailyChatCount + 1;
+      setDailyChatCount(nextCount);
+      try {
+        localStorage.setItem(`club_wolski_chat_count_${todayYmd}`, String(nextCount));
+      } catch {
+        // ignore
+      }
+    } catch {
+      setChatError('Hubo un detalle de conexión. Intenta nuevamente en unos segundos.');
+    } finally {
+      setChatSending(false);
+    }
+  };
+
   const handleToggleMemberStatus = async (m: ClubMember) => {
     const nextStatus = m.status === 'active' ? 'inactive' : 'active';
     const ok = await upsertClubMember({
@@ -1068,6 +1136,19 @@ export default function ClubWolskiPage() {
             >
               <Calendar className="w-4 h-4" />
               <span>Estrenos</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('vivienne')}
+              className={`py-3 text-xs sm:text-sm font-medium border-b-2 transition whitespace-nowrap inline-flex items-center gap-2 cursor-pointer ${
+                activeTab === 'vivienne'
+                  ? 'border-[#6B1F2A] text-[#6B1F2A]'
+                  : 'border-transparent text-[#5C4A3E] hover:text-[#2B1D14]'
+              }`}
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Hablar con Vivienne</span>
             </button>
 
             {session.isAdmin && (
@@ -1655,6 +1736,168 @@ export default function ClubWolskiPage() {
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* ==================== TAB: HABLAR CON VIVIENNE (IA) ==================== */}
+        {activeTab === 'vivienne' && (
+          <div className="max-w-3xl mx-auto space-y-5">
+            <div className="p-5 sm:p-6 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] border border-[#B08D57]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-[#B08D57] shrink-0">
+                  <Image
+                    src="/images/vivianne-wolski-hero.jpg"
+                    alt="Vivienne Wolski IA"
+                    fill
+                    sizes="48px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-[0.22em] text-[#E6D5B8]">
+                    <Sparkles className="w-3 h-3 text-[#B08D57]" />
+                    <span>Mentora IA · Metodología Oficial</span>
+                  </span>
+                  <h2 className="font-headline text-2xl text-[#F7F1E6]">
+                    Conversa con Vivienne
+                  </h2>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {!session.isAdmin && (
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#E6D5B8]">
+                    {Math.max(0, DAILY_CHAT_LIMIT - dailyChatCount)} consultas hoy
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChatMessages([
+                      {
+                        role: 'model',
+                        text: 'Hola, cariño. Empecemos una nueva conversación. ¿Qué duda tienes sobre tus números, los audios o el Cuaderno de Trabajo?',
+                      },
+                    ]);
+                    setChatError('');
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-[#F7F1E6]/25 hover:border-[#B08D57] text-[10px] font-mono uppercase tracking-wider text-[#E6D5B8] cursor-pointer"
+                >
+                  Nuevo chat
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Starter Pills */}
+            <div className="flex flex-wrap gap-2">
+              {[
+                'Ayúdame a repartir mi ingreso con el 25-15-50-10',
+                'Tengo deuda en tarjeta, ¿cómo aplico el método avalancha?',
+                '¿Cómo calculo mi número de libertad (regla del 25)?',
+                '¿Cómo hago mi auditoría de fugas?',
+              ].map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  disabled={chatSending}
+                  onClick={() => handleSendChatToVivienne(prompt)}
+                  className="px-3.5 py-1.5 rounded-full bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#6B1F2A] text-xs text-[#2B1D14] transition cursor-pointer disabled:opacity-50"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+
+            {/* Chat Messages Window */}
+            <div className="rounded-3xl bg-[#FAF5EC] border border-[#D8CBB8] shadow-sm overflow-hidden flex flex-col">
+              <div className="p-5 sm:p-6 space-y-4 max-h-[480px] overflow-y-auto">
+                {chatMessages.map((msg, idx) => {
+                  const isVivienne = msg.role === 'model';
+                  return (
+                    <div
+                      key={idx}
+                      className={`flex items-start gap-3 ${
+                        isVivienne ? 'justify-start' : 'justify-end'
+                      }`}
+                    >
+                      {isVivienne && (
+                        <div className="relative w-8 h-8 rounded-full overflow-hidden border border-[#B08D57] shrink-0 mt-0.5">
+                          <Image
+                            src="/images/vivianne-wolski-hero.jpg"
+                            alt="Vivienne"
+                            fill
+                            sizes="32px"
+                            className="object-cover object-top"
+                          />
+                        </div>
+                      )}
+
+                      <div
+                        className={`max-w-[82%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-line ${
+                          isVivienne
+                            ? 'bg-[#F7F1E6] border border-[#D8CBB8] text-[#2B1D14] rounded-tl-sm'
+                            : 'bg-[#6B1F2A] text-[#F7F1E6] rounded-tr-sm'
+                        }`}
+                      >
+                        {msg.text}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {chatSending && (
+                  <div className="flex items-center gap-3">
+                    <div className="relative w-8 h-8 rounded-full overflow-hidden border border-[#B08D57] shrink-0">
+                      <Image
+                        src="/images/vivianne-wolski-hero.jpg"
+                        alt="Vivienne"
+                        fill
+                        sizes="32px"
+                        className="object-cover object-top"
+                      />
+                    </div>
+                    <div className="px-4 py-2.5 rounded-2xl bg-[#F7F1E6] border border-[#D8CBB8] text-xs font-mono text-[#8A7665]">
+                      Vivienne está escribiendo...
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {chatError && (
+                <div className="px-5 py-2.5 bg-[#6B1F2A]/10 text-[#6B1F2A] text-xs text-center">
+                  {chatError}
+                </div>
+              )}
+
+              {/* Chat Input Bar */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendChatToVivienne();
+                }}
+                className="p-4 border-t border-[#D8CBB8] bg-[#F7F1E6]/70 flex items-center gap-2.5"
+              >
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="Pregúntale a Vivienne sobre tu presupuesto, deudas o episodios..."
+                  className="flex-1 px-4 py-3 rounded-xl bg-[#FAF5EC] border border-[#D8CBB8] focus:border-[#6B1F2A] text-sm text-[#2B1D14] placeholder-[#9C8F85] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={chatSending || !chatInput.trim()}
+                  className="inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] disabled:opacity-50 text-[#F7F1E6] text-xs font-mono uppercase tracking-wider transition cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Enviar</span>
+                </button>
+              </form>
+            </div>
+
+            <p className="text-[11px] text-[#8A7665] text-center">
+              Asistente educativo basado en la metodología de los 10 Audios y el Cuaderno de Trabajo de Vivienne Wolski. No sustituye asesoría financiera, fiscal o legal personalizada.
+            </p>
           </div>
         )}
 

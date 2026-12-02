@@ -105,7 +105,9 @@ export async function fetchAllClubMembers(): Promise<ClubMember[]> {
     if (!res.ok) return [];
     const data = await res.json();
     const docs = Array.isArray(data.documents) ? data.documents : [];
-    const list: ClubMember[] = docs.map((d: any) => {
+    const list: ClubMember[] = docs
+      .filter((d: any) => !String(d.name || '').endsWith('/vivienne_ai_config') && !d.fields?.isInternalConfig?.booleanValue)
+      .map((d: any) => {
       const f = d.fields || {};
       const parts = String(d.name || '').split('/');
       const id = parts[parts.length - 1] || '';
