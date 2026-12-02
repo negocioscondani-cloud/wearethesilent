@@ -11,6 +11,7 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Headphones,
   Heart,
@@ -23,6 +24,7 @@ import {
   Send,
   Shield,
   Sparkles,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -37,12 +39,14 @@ import {
   createClubEpisode,
   createClubEvent,
   createClubPost,
+  deleteClubEpisode,
   fetchAllClubMembers,
   fetchClubComments,
   fetchClubEpisodes,
   fetchClubEvents,
   fetchClubPosts,
   getClubMemberByEmail,
+  updateClubEpisodeReleaseDate,
   updateMemberProfile,
   updatePostLikesOrPin,
   upsertClubMember,
@@ -115,9 +119,34 @@ const DEFAULT_EPISODES: ClubEpisode[] = [
       'https://red-ibex-277532.hostingersite.com/wp-content/uploads/2026/11/Vivienne-Ep01-Mentalidad.mp3',
     summary:
       'Cómo construir criterio financiero silencioso, proteger tu tiempo y tomar decisiones patrimoniales sin ruido ni presiones externas.',
+    releaseDate: '2026-12-01',
     publishedAtIso: '2026-12-01T15:00:00.000Z',
   },
 ];
+
+function getLocalTodayYmd(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatReleaseDateEs(ymd: string): string {
+  if (!ymd) return 'Hoy';
+  try {
+    const [y, m, d] = ymd.split('-').map(Number);
+    if (!y || !m || !d) return ymd;
+    const dt = new Date(y, m - 1, d);
+    return dt.toLocaleDateString('es-ES', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  } catch {
+    return ymd;
+  }
+}
 
 const DEFAULT_EVENTS: ClubEvent[] = [
   {
@@ -212,6 +241,7 @@ export default function ClubWolskiPage() {
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
 
   // Aula states
+  const [todayYmd] = useState<string>(() => getLocalTodayYmd());
   const [completedEpIds, setCompletedEpIds] = useState<string[]>([]);
   const [selectedEpisode, setSelectedEpisode] = useState<ClubEpisode | null>(null);
   const [showNewEpModal, setShowNewEpModal] = useState(false);
@@ -220,8 +250,10 @@ export default function ClubWolskiPage() {
   const [epTopic, setEpTopic] = useState('Episodio Quincenal');
   const [epDuration, setEpDuration] = useState('25 min');
   const [epUrl, setEpUrl] = useState('');
+  const [epReleaseDate, setEpReleaseDate] = useState<string>(() => getLocalTodayYmd());
   const [epSummary, setEpSummary] = useState('');
   const [savingEp, setSavingEp] = useState(false);
+  const [epSavedFeedback, setEpSavedFeedback] = useState('');
 
   // Calendario states
   const [showNewEventModal, setShowNewEventModal] = useState(false);
@@ -558,10 +590,17 @@ export default function ClubWolskiPage() {
     });
   };
 
+  const isEpisodeReleased = (ep: ClubEpisode): boolean => {
+    if (!ep.releaseDate) return true;
+    return ep.releaseDate <= todayYmd;
+  };
+
   const handlePublishEpisode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!epTitle.trim() || !epUrl.trim()) return;
     setSavingEp(true);
+    setEpSavedFeedback('');
+    const targetDate = epReleaseDate || todayYmd;
     try {
       const created = await createClubEpisode({
         number: epNum.trim() || '01',
@@ -570,17 +609,51 @@ export default function ClubWolskiPage() {
         duration: epDuration.trim() || '25 min',
         audioUrl: epUrl.trim(),
         summary: epSummary.trim(),
+        releaseDate: targetDate,
       });
       if (created) {
-        setEpisodes((prev) => [created, ...prev.filter((x) => x.id !== 'ep_intro_01')]);
+        setEpisodes((prev) => {
+          const next = [created, ...prev.filter((x) => x.id !== 'ep_intro_01')];
+          next.sort((a, b) => (b.releaseDate || '').localeCompare(a.releaseDate || ''));
+          return next;
+        });
         setSelectedEpisode(created);
         setShowNewEpModal(false);
         setEpTitle('');
         setEpUrl('');
         setEpSummary('');
+        setEpSavedFeedback(
+          targetDate > todayYmd
+            ? `Audio programado para el ${formatReleaseDateEs(targetDate)}.`
+            : '¡Audio publicado en el Aula!'
+        );
+        setTimeout(() => setEpSavedFeedback(''), 3500);
       }
     } finally {
       setSavingEp(false);
+    }
+  };
+
+  const handleReleaseEpisodeNow = async (ep: ClubEpisode) => {
+    const ok = await updateClubEpisodeReleaseDate(ep, todayYmd);
+    if (ok) {
+      setEpisodes((prev) =>
+        prev.map((x) => (x.id === ep.id ? { ...x, releaseDate: todayYmd } : x))
+      );
+    }
+  };
+
+  const handleDeleteEpisode = async (epId: string) => {
+    if (epId === 'ep_intro_01') return;
+    const ok = await deleteClubEpisode(epId);
+    if (ok) {
+      setEpisodes((prev) => {
+        const next = prev.filter((x) => x.id !== epId);
+        if (selectedEpisode?.id === epId) {
+          setSelectedEpisode(next[0] || null);
+        }
+        return next;
+      });
     }
   };
 
@@ -752,9 +825,9 @@ export default function ClubWolskiPage() {
               </div>
               <div className="p-4 rounded-2xl bg-[#FAF5EC] border border-[#D8CBB8] space-y-1.5">
                 <Calendar className="w-4 h-4 text-[#6B1F2A]" />
-                <h3 className="font-headline text-lg text-[#2B1D14]">Calendario</h3>
+                <h3 className="font-headline text-lg text-[#2B1D14]">Estrenos Programados</h3>
                 <p className="text-xs text-[#5C4A3E]">
-                  Fechas de cada estreno quincenal y encuentros de la comunidad.
+                  Calendario de próximos episodios largos que se desbloquean cada 15 días.
                 </p>
               </div>
             </div>
@@ -994,7 +1067,7 @@ export default function ClubWolskiPage() {
               }`}
             >
               <Calendar className="w-4 h-4" />
-              <span>Calendario</span>
+              <span>Estrenos</span>
             </button>
 
             {session.isAdmin && (
@@ -1008,7 +1081,7 @@ export default function ClubWolskiPage() {
                 }`}
               >
                 <Shield className="w-4 h-4" />
-                <span>Admin & Gumroad</span>
+                <span>Admin · Audios y Miembros</span>
               </button>
             )}
           </nav>
@@ -1304,7 +1377,7 @@ export default function ClubWolskiPage() {
                 </div>
                 <div className="p-5 space-y-4">
                   <p className="text-xs text-[#5C4A3E] leading-relaxed">
-                    Tu salón privado con Vivienne Wolski: un episodio largo a profundidad cada 15 días, conversaciones sin ruido y calendario de encuentros.
+                    Tu salón privado con Vivienne Wolski: un episodio largo a profundidad cada 15 días, conversaciones sin ruido y estrenos programados.
                   </p>
                   <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#D8CBB8] text-center">
                     <div>
@@ -1365,6 +1438,7 @@ export default function ClubWolskiPage() {
               {/* Episode List */}
               <div className="lg:col-span-5 space-y-2.5">
                 {episodes.map((ep) => {
+                  const released = isEpisodeReleased(ep);
                   const isDone = completedEpIds.includes(ep.id);
                   const isCurrent = selectedEpisode?.id === ep.id;
                   return (
@@ -1381,10 +1455,12 @@ export default function ClubWolskiPage() {
                         className={`w-10 h-10 rounded-xl flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
                           isCurrent
                             ? 'bg-[#6B1F2A] text-[#F7F1E6]'
-                            : 'bg-[#F7F1E6] text-[#6B1F2A] border border-[#D8CBB8]'
+                            : released
+                              ? 'bg-[#F7F1E6] text-[#6B1F2A] border border-[#D8CBB8]'
+                              : 'bg-[#F7F1E6] text-[#8A7665] border border-[#D8CBB8]'
                         }`}
                       >
-                        {ep.number}
+                        {released ? ep.number : <Lock className="w-4 h-4" />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p
@@ -1392,11 +1468,13 @@ export default function ClubWolskiPage() {
                             isCurrent ? 'text-[#E6D5B8]' : 'text-[#8A7665]'
                           }`}
                         >
-                          {ep.topic} · {ep.duration}
+                          {released
+                            ? `${ep.topic} · ${ep.duration}`
+                            : `Programado · ${formatReleaseDateEs(ep.releaseDate)}`}
                         </p>
                         <h3 className="font-headline text-base leading-snug mt-0.5">{ep.title}</h3>
                       </div>
-                      {isDone && (
+                      {released && isDone && (
                         <CheckCircle2
                           className={`w-4 h-4 shrink-0 mt-1 ${
                             isCurrent ? 'text-[#B08D57]' : 'text-emerald-700'
@@ -1425,18 +1503,45 @@ export default function ClubWolskiPage() {
                       {selectedEpisode.title}
                     </h3>
 
-                    <div className="p-4 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] space-y-2">
-                      <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[#E6D5B8]">
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>Reproductor Oficial · Club Wolski</span>
+                    {isEpisodeReleased(selectedEpisode) || session.isAdmin ? (
+                      <>
+                        {!isEpisodeReleased(selectedEpisode) && session.isAdmin && (
+                          <div className="px-4 py-2.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-medium flex items-center justify-between gap-2">
+                            <span>
+                              Programado para el {formatReleaseDateEs(selectedEpisode.releaseDate)} (solo visible para ti como Admin).
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleReleaseEpisodeNow(selectedEpisode)}
+                              className="underline font-mono uppercase text-[10px] cursor-pointer shrink-0"
+                            >
+                              Publicar hoy
+                            </button>
+                          </div>
+                        )}
+                        <div className="p-4 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] space-y-2">
+                          <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[#E6D5B8]">
+                            <Play className="w-3 h-3 fill-current" />
+                            <span>Reproductor Oficial · Club Wolski</span>
+                          </div>
+                          <audio
+                            key={selectedEpisode.audioUrl}
+                            controls
+                            src={selectedEpisode.audioUrl}
+                            className="w-full"
+                          />
+                        </div>
+                      </>
+                    ) : (
+                      <div className="p-6 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] space-y-2 text-center">
+                        <Lock className="w-6 h-6 text-[#B08D57] mx-auto" />
+                        <p className="font-headline text-xl">Próximo Estreno Quincenal</p>
+                        <p className="text-xs text-[#E6D5B8]">
+                          Este episodio se desbloqueará automáticamente el{' '}
+                          <strong>{formatReleaseDateEs(selectedEpisode.releaseDate)}</strong>.
+                        </p>
                       </div>
-                      <audio
-                        key={selectedEpisode.audioUrl}
-                        controls
-                        src={selectedEpisode.audioUrl}
-                        className="w-full"
-                      />
-                    </div>
+                    )}
 
                     <p className="text-sm text-[#5C4A3E] leading-relaxed whitespace-pre-line">
                       {selectedEpisode.summary}
@@ -1479,67 +1584,263 @@ export default function ClubWolskiPage() {
           </div>
         )}
 
-        {/* ==================== TAB 3: CALENDARIO ==================== */}
+        {/* ==================== TAB 3: ESTRENOS PROGRAMADOS (SIN ENCUENTROS) ==================== */}
         {activeTab === 'calendario' && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-headline text-2xl sm:text-3xl text-[#2B1D14]">
-                  Calendario · Estrenos Quincenales y Encuentros
+                  Estrenos · Episodios Quincenales
                 </h2>
                 <p className="text-xs sm:text-sm text-[#5C4A3E]">
-                  Agenda de próximos episodios largos cada 15 días y actividades del club.
+                  Calendario de próximos audios largos programados para desbloquearse en el Aula cada 15 días.
                 </p>
               </div>
               {session.isAdmin && (
                 <button
                   type="button"
-                  onClick={() => setShowNewEventModal(true)}
+                  onClick={() => setActiveTab('admin')}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] text-xs font-mono uppercase tracking-wider cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Agregar Evento</span>
+                  <span>Programar Audio</span>
                 </button>
               )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {events.map((ev) => (
-                <div
-                  key={ev.id}
-                  className="p-6 rounded-2xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#B08D57] transition space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#6B1F2A]/10 text-[#6B1F2A] text-[10px] font-mono uppercase tracking-wider">
-                      {ev.category}
-                    </span>
-                    <span className="text-xs font-mono text-[#8A7665]">{ev.timeText}</span>
+              {episodes.map((ep) => {
+                const released = isEpisodeReleased(ep);
+                return (
+                  <div
+                    key={ep.id}
+                    onClick={() => {
+                      setSelectedEpisode(ep);
+                      setActiveTab('aula');
+                    }}
+                    className="p-6 rounded-2xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#6B1F2A] transition space-y-3 cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider ${
+                          released
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-[#6B1F2A]/10 text-[#6B1F2A]'
+                        }`}
+                      >
+                        {released ? (
+                          <>
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Disponible ahora</span>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="w-3 h-3" />
+                            <span>Programado</span>
+                          </>
+                        )}
+                      </span>
+                      <span className="text-xs font-mono text-[#8A7665]">{ep.duration}</span>
+                    </div>
+                    <h3 className="font-headline text-xl text-[#2B1D14]">
+                      Ep. {ep.number} · {ep.title}
+                    </h3>
+                    <p className="text-xs font-mono font-semibold text-[#6B1F2A]">
+                      📅 Estreno: {formatReleaseDateEs(ep.releaseDate)}
+                    </p>
+                    <p className="text-sm text-[#5C4A3E] leading-relaxed line-clamp-3">
+                      {ep.summary}
+                    </p>
                   </div>
-                  <h3 className="font-headline text-xl text-[#2B1D14]">{ev.title}</h3>
-                  <p className="text-xs font-mono font-semibold text-[#6B1F2A]">
-                    📅 {ev.dateText}
-                  </p>
-                  <p className="text-sm text-[#5C4A3E] leading-relaxed">{ev.description}</p>
-                  {ev.linkUrl && (
-                    <a
-                      href={ev.linkUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#6B1F2A] hover:underline pt-1"
-                    >
-                      <span>Abrir enlace del evento</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* ==================== TAB 4: ADMIN & CONEXIÓN GUMROAD ==================== */}
+        {/* ==================== TAB 4: ADMIN · AUDIOS Y MIEMBROS ==================== */}
         {activeTab === 'admin' && session.isAdmin && (
           <div className="space-y-8">
+            {/* ADMIN AUDIO CREATOR & SCHEDULER */}
+            <form
+              onSubmit={handlePublishEpisode}
+              className="p-6 sm:p-7 rounded-2xl bg-[#FAF5EC] border-2 border-[#B08D57] shadow-sm space-y-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="block text-[10px] font-mono uppercase tracking-[0.22em] text-[#6B1F2A] font-semibold">
+                    Gestor de Audios · Publicar o Programar
+                  </span>
+                  <h3 className="font-headline text-2xl text-[#2B1D14]">
+                    Agregar o Programar Nuevo Episodio Largo
+                  </h3>
+                </div>
+                <span className="text-xs text-[#8A7665]">
+                  Si eliges una fecha futura, se desbloqueará solo ese día
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-[10px] font-mono uppercase tracking-wider text-[#5C4A3E] mb-1">
+                    Episodio Nº
+                  </label>
+                  <input
+                    type="text"
+                    value={epNum}
+                    onChange={(e) => setEpNum(e.target.value)}
+                    placeholder="02"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-mono uppercase tracking-wider text-[#5C4A3E] mb-1">
+                    Fecha de Estreno (Hoy = publicar ya)
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={epReleaseDate}
+                    onChange={(e) => setEpReleaseDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono uppercase tracking-wider text-[#5C4A3E] mb-1">
+                    Duración
+                  </label>
+                  <input
+                    type="text"
+                    value={epDuration}
+                    onChange={(e) => setEpDuration(e.target.value)}
+                    placeholder="25 min"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  required
+                  value={epTitle}
+                  onChange={(e) => setEpTitle(e.target.value)}
+                  placeholder="Título del episodio largo..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
+                />
+                <input
+                  type="text"
+                  value={epTopic}
+                  onChange={(e) => setEpTopic(e.target.value)}
+                  placeholder="Tema específico (ej. Patrimonio y Deuda)"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
+                />
+              </div>
+
+              <input
+                type="url"
+                required
+                value={epUrl}
+                onChange={(e) => setEpUrl(e.target.value)}
+                placeholder="URL directa del audio .mp3 (ej. https://.../Vivienne-Ep02.mp3)"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
+              />
+
+              <textarea
+                rows={3}
+                value={epSummary}
+                onChange={(e) => setEpSummary(e.target.value)}
+                placeholder="Resumen o notas de este episodio..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm resize-none"
+              />
+
+              {epSavedFeedback && (
+                <p className="text-xs text-emerald-800 bg-emerald-100 px-3.5 py-2.5 rounded-xl font-medium">
+                  {epSavedFeedback}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingEp}
+                className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] text-xs font-mono uppercase tracking-[0.2em] transition cursor-pointer"
+              >
+                {savingEp
+                  ? 'Guardando...'
+                  : epReleaseDate > todayYmd
+                    ? `Programar para el ${formatReleaseDateEs(epReleaseDate)}`
+                    : 'Publicar Audio Ahora'}
+              </button>
+            </form>
+
+            {/* LIVE AUDIO LIBRARY & SCHEDULE TABLE */}
+            <div className="rounded-2xl bg-[#FAF5EC] border border-[#D8CBB8] overflow-hidden">
+              <div className="px-6 py-4 border-b border-[#D8CBB8] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Headphones className="w-4 h-4 text-[#6B1F2A]" />
+                  <h3 className="font-headline text-xl text-[#2B1D14]">
+                    Audios Publicados y Programados ({episodes.length})
+                  </h3>
+                </div>
+              </div>
+
+              <div className="divide-y divide-[#D8CBB8]/60">
+                {episodes.map((ep) => {
+                  const released = isEpisodeReleased(ep);
+                  return (
+                    <div
+                      key={ep.id}
+                      className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#6B1F2A]">
+                            Ep. {ep.number}
+                          </span>
+                          <span className="font-medium text-sm text-[#2B1D14]">{ep.title}</span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-mono uppercase ${
+                              released
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {released
+                              ? 'Publicado'
+                              : `Programado · ${formatReleaseDateEs(ep.releaseDate)}`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#8A7665]">
+                          {ep.topic} · {ep.duration} · Estreno: {formatReleaseDateEs(ep.releaseDate)}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        {!released && (
+                          <button
+                            type="button"
+                            onClick={() => handleReleaseEpisodeNow(ep)}
+                            className="px-3 py-1.5 rounded-lg bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] text-[10px] font-mono uppercase tracking-wider cursor-pointer"
+                          >
+                            Publicar hoy
+                          </button>
+                        )}
+                        {ep.id !== 'ep_intro_01' && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEpisode(ep.id)}
+                            title="Eliminar audio"
+                            className="p-2 rounded-lg border border-[#D8CBB8] hover:border-[#6B1F2A] text-[#8A7665] hover:text-[#6B1F2A] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
             {/* Gumroad Automatic Webhook Setup Box */}
             <div className="p-6 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] border border-[#B08D57]/60 space-y-4">
               <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.22em] text-[#E6D5B8]">
@@ -1731,13 +2032,21 @@ export default function ClubWolskiPage() {
                 className="px-3 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
               />
               <input
-                type="text"
-                value={epDuration}
-                onChange={(e) => setEpDuration(e.target.value)}
-                placeholder="Duración (25 min)"
+                type="date"
+                required
+                value={epReleaseDate}
+                onChange={(e) => setEpReleaseDate(e.target.value)}
                 className="col-span-2 px-3 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
               />
             </div>
+
+            <input
+              type="text"
+              value={epDuration}
+              onChange={(e) => setEpDuration(e.target.value)}
+              placeholder="Duración (ej. 25 min)"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm"
+            />
 
             <input
               type="text"

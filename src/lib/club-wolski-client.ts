@@ -49,6 +49,7 @@ export interface ClubEpisode {
   duration: string;
   audioUrl: string;
   summary: string;
+  releaseDate: string; // YYYY-MM-DD (hoy o anterior = publicado; futuro = programado)
   publishedAtIso: string;
 }
 
@@ -370,6 +371,7 @@ export async function fetchClubEpisodes(): Promise<ClubEpisode[]> {
     const list: ClubEpisode[] = docs.map((d: any) => {
       const f = d.fields || {};
       const parts = String(d.name || '').split('/');
+      const publishedAtIso = f.publishedAtIso?.stringValue || d.createTime || '';
       return {
         id: parts[parts.length - 1] || '',
         number: f.number?.stringValue || '01',
@@ -378,10 +380,16 @@ export async function fetchClubEpisodes(): Promise<ClubEpisode[]> {
         duration: f.duration?.stringValue || '20 min',
         audioUrl: f.audioUrl?.stringValue || '',
         summary: f.summary?.stringValue || '',
-        publishedAtIso: f.publishedAtIso?.stringValue || d.createTime || '',
+        releaseDate:
+          f.releaseDate?.stringValue || (publishedAtIso ? publishedAtIso.slice(0, 10) : ''),
+        publishedAtIso,
       };
     });
-    list.sort((a, b) => (b.publishedAtIso || '').localeCompare(a.publishedAtIso || ''));
+    list.sort((a, b) => {
+      const dateCmp = (b.releaseDate || '').localeCompare(a.releaseDate || '');
+      if (dateCmp !== 0) return dateCmp;
+      return (b.publishedAtIso || '').localeCompare(a.publishedAtIso || '');
+    });
     return list;
   } catch {
     return [];
@@ -393,6 +401,7 @@ export async function createClubEpisode(
 ): Promise<ClubEpisode | null> {
   const id = `ep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const publishedAtIso = new Date().toISOString();
+  const releaseDate = ep.releaseDate || publishedAtIso.slice(0, 10);
   try {
     const res = await fetch(
       `${FS_BASE}/club_wolski_episodes/${id}?key=${MESAYA_API_KEY}`,
@@ -407,15 +416,58 @@ export async function createClubEpisode(
             duration: { stringValue: ep.duration },
             audioUrl: { stringValue: ep.audioUrl },
             summary: { stringValue: ep.summary },
+            releaseDate: { stringValue: releaseDate },
             publishedAtIso: { stringValue: publishedAtIso },
           },
         }),
       }
     );
     if (!res.ok) return null;
-    return { ...ep, id, publishedAtIso };
+    return { ...ep, id, releaseDate, publishedAtIso };
   } catch {
     return null;
+  }
+}
+
+export async function updateClubEpisodeReleaseDate(
+  ep: ClubEpisode,
+  newReleaseDate: string
+): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `${FS_BASE}/club_wolski_episodes/${encodeURIComponent(ep.id)}?key=${MESAYA_API_KEY}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            number: { stringValue: ep.number },
+            title: { stringValue: ep.title },
+            topic: { stringValue: ep.topic },
+            duration: { stringValue: ep.duration },
+            audioUrl: { stringValue: ep.audioUrl },
+            summary: { stringValue: ep.summary },
+            releaseDate: { stringValue: newReleaseDate },
+            publishedAtIso: { stringValue: ep.publishedAtIso },
+          },
+        }),
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteClubEpisode(id: string): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `${FS_BASE}/club_wolski_episodes/${encodeURIComponent(id)}?key=${MESAYA_API_KEY}`,
+      { method: 'DELETE' }
+    );
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 
