@@ -12,6 +12,15 @@ interface Story {
   image: string;
 }
 
+interface SavedProgress {
+  index: number;
+  time: number;
+  completed: number[];
+}
+
+const STORAGE_KEY = 'gdt_audiolibro_progress_v1';
+const APP_URL = 'https://wearethesilent.com/guardian';
+
 const STORIES: Story[] = [
   {
     id: 1,
@@ -139,6 +148,33 @@ function formatTime(sec: number): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+function readSavedProgress(): SavedProgress | null {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedProgress>;
+    const idx =
+      typeof parsed.index === 'number' && parsed.index >= 0 && parsed.index < STORIES.length
+        ? parsed.index
+        : 0;
+    const time = typeof parsed.time === 'number' && parsed.time >= 0 ? parsed.time : 0;
+    const completed = Array.isArray(parsed.completed)
+      ? parsed.completed.filter((id): id is number => typeof id === 'number')
+      : [];
+    return { index: idx, time, completed };
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedProgress(data: SavedProgress): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage errors (private mode / quota)
+  }
+}
+
 export default function GuardianAudiolibroPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -149,15 +185,46 @@ export default function GuardianAudiolibroPage() {
   const [sleepOption, setSleepOption] = useState<SleepMinutes>(0);
   const [sleepRemaining, setSleepRemaining] = useState<number | null>(null);
   const [isFadingOut, setIsFadingOut] = useState(false);
+  const [completedIds, setCompletedIds] = useState<number[]>([]);
+  const [resumePrompt, setResumePrompt] = useState<{ index: number; time: number } | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const loadedSrcRef = useRef<string>('');
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const isSeekingRef = useRef(false);
+  const lastSavedSecRef = useRef<number>(-1);
+  const completedIdsRef = useRef<number[]>([]);
   const autoplayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const sleepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fadeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const currentStory = STORIES[currentIndex];
+  const allCompleted = completedIds.length >= STORIES.length;
+
+  useEffect(() => {
+    completedIdsRef.current = completedIds;
+  }, [completedIds]);
+
+  // Restore saved progress on mount
+  useEffect(() => {
+    const saved = readSavedProgress();
+    if (!saved) return;
+    setCompletedIds(saved.completed);
+    completedIdsRef.current = saved.completed;
+    setCurrentIndex(saved.index);
+    setCurrentTime(saved.time);
+    if (saved.index > 0 || saved.time >= 3) {
+      setResumePrompt({ index: saved.index, time: saved.time });
+    }
+  }, []);
+
+  const persistProgress = useCallback((index: number, time: number, completed?: number[]) => {
+    writeSavedProgress({
+      index,
+      time: Math.floor(time),
+      completed: completed ?? completedIdsRef.current,
+    });
+  }, []);
 
   const clearAutoplayTimer = useCallback(() => {
     if (autoplayTimerRef.current) {
@@ -246,35 +313,65 @@ export default function GuardianAudiolibroPage() {
   );
 
   const playStoryAtIndex = useCallback(
-    (index: number, shouldPlay = true) => {
+    (index: number, shouldPlay = true, startTime = 0) => {
       const clamped = ((index % STORIES.length) + STORIES.length) % STORIES.length;
       clearAutoplayTimer();
       clearFadeTimer();
+      setResumePrompt(null);
       setCurrentIndex(clamped);
-      setCurrentTime(0);
+      setCurrentTime(startTime);
+      setDuration(0);
 
       const audio = audioRef.current;
       if (!audio) return;
-      audio.src = STORIES[clamped].audio;
-      audio.volume = 1;
-      audio.load();
 
-      if (shouldPlay) {
-        audio
-          .play()
-          .then(() => setIsPlaying(true))
-          .catch(() => setIsPlaying(false));
-      } else {
-        setIsPlaying(false);
+      const targetSrc = STORIES[clamped].audio;
+      if (loadedSrcRef.current !== targetSrc) {
+        audio.src = targetSrc;
+        loadedSrcRef.current = targetSrc;
+        audio.load();
       }
+
+      const seekAndPlay = () => {
+        if (startTime > 0 && Number.isFinite(audio.duration)) {
+          audio.currentTime = Math.min(startTime, Math.max(0, audio.duration - 1));
+        } else if (startTime > 0) {
+          audio.currentTime = startTime;
+        }
+        audio.volume = 1;
+        if (shouldPlay) {
+          audio
+            .play()
+            .then(() => setIsPlaying(true))
+            .catch(() => setIsPlaying(false));
+        }
+      };
+
+      if (startTime > 0 && audio.readyState < 1) {
+        const onMeta = () => {
+          audio.removeEventListener('loadedmetadata', onMeta);
+          seekAndPlay();
+        };
+        audio.addEventListener('loadedmetadata', onMeta);
+      } else {
+        seekAndPlay();
+      }
+
+      persistProgress(clamped, startTime);
     },
-    [clearAutoplayTimer, clearFadeTimer]
+    [clearAutoplayTimer, clearFadeTimer, persistProgress]
   );
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
     clearAutoplayTimer();
+    setResumePrompt(null);
+
+    if (loadedSrcRef.current !== STORIES[currentIndex].audio) {
+      playStoryAtIndex(currentIndex, true, currentTime);
+      return;
+    }
 
     if (audio.paused) {
       clearFadeTimer();
@@ -286,15 +383,21 @@ export default function GuardianAudiolibroPage() {
     } else {
       audio.pause();
       setIsPlaying(false);
+      persistProgress(currentIndex, audio.currentTime || 0);
     }
-  }, [clearAutoplayTimer, clearFadeTimer]);
+  }, [clearAutoplayTimer, clearFadeTimer, currentIndex, currentTime, persistProgress, playStoryAtIndex]);
+
+  const handleResumeSaved = useCallback(() => {
+    if (!resumePrompt) return;
+    playStoryAtIndex(resumePrompt.index, true, resumePrompt.time);
+  }, [resumePrompt, playStoryAtIndex]);
 
   const handleCardClick = useCallback(
     (index: number) => {
-      if (index === currentIndex) {
+      if (index === currentIndex && loadedSrcRef.current === STORIES[index].audio) {
         togglePlay();
       } else {
-        playStoryAtIndex(index, true);
+        playStoryAtIndex(index, true, 0);
       }
     },
     [currentIndex, togglePlay, playStoryAtIndex]
@@ -307,11 +410,11 @@ export default function GuardianAudiolibroPage() {
       setCurrentTime(0);
       return;
     }
-    playStoryAtIndex(currentIndex - 1, true);
+    playStoryAtIndex(currentIndex - 1, true, 0);
   }, [currentIndex, playStoryAtIndex]);
 
   const handleNext = useCallback(() => {
-    playStoryAtIndex(currentIndex + 1, true);
+    playStoryAtIndex(currentIndex + 1, true, 0);
   }, [currentIndex, playStoryAtIndex]);
 
   // Audio event listeners
@@ -325,15 +428,32 @@ export default function GuardianAudiolibroPage() {
 
     const onTimeUpdate = () => {
       if (!isSeekingRef.current) {
-        setCurrentTime(audio.currentTime || 0);
+        const t = audio.currentTime || 0;
+        setCurrentTime(t);
+        const wholeSec = Math.floor(t);
+        if (wholeSec !== lastSavedSecRef.current && wholeSec % 2 === 0) {
+          lastSavedSecRef.current = wholeSec;
+          persistProgress(currentIndex, t);
+        }
       }
     };
 
     const onPlay = () => setIsPlaying(true);
-    const onPause = () => setIsPlaying(false);
+    const onPause = () => {
+      setIsPlaying(false);
+      persistProgress(currentIndex, audio.currentTime || 0);
+    };
 
     const onEnded = () => {
       setIsPlaying(false);
+      const storyId = STORIES[currentIndex].id;
+      const updatedCompleted = completedIdsRef.current.includes(storyId)
+        ? completedIdsRef.current
+        : [...completedIdsRef.current, storyId];
+      setCompletedIds(updatedCompleted);
+      completedIdsRef.current = updatedCompleted;
+      persistProgress(currentIndex, 0, updatedCompleted);
+
       if (autoplay && currentIndex < STORIES.length - 1) {
         let count = 3;
         setNextCountdown(count);
@@ -341,7 +461,7 @@ export default function GuardianAudiolibroPage() {
           count -= 1;
           if (count <= 0) {
             clearAutoplayTimer();
-            playStoryAtIndex(currentIndex + 1, true);
+            playStoryAtIndex(currentIndex + 1, true, 0);
           } else {
             setNextCountdown(count);
           }
@@ -362,7 +482,7 @@ export default function GuardianAudiolibroPage() {
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
     };
-  }, [autoplay, currentIndex, clearAutoplayTimer, playStoryAtIndex]);
+  }, [autoplay, currentIndex, clearAutoplayTimer, persistProgress, playStoryAtIndex]);
 
   // Cleanup timers on unmount
   useEffect(() => {
@@ -392,6 +512,10 @@ export default function GuardianAudiolibroPage() {
 
     try {
       navigator.mediaSession.setActionHandler('play', () => {
+        if (loadedSrcRef.current !== currentStory.audio) {
+          playStoryAtIndex(currentIndex, true, currentTime);
+          return;
+        }
         const audio = audioRef.current;
         if (audio) {
           audio.volume = 1;
@@ -412,19 +536,23 @@ export default function GuardianAudiolibroPage() {
     } catch {
       // Some browsers don't support all action handlers
     }
-  }, [currentStory, isPlaying, handlePrev, handleNext]);
+  }, [currentStory, currentIndex, currentTime, isPlaying, handlePrev, handleNext, playStoryAtIndex]);
 
-  // Progress bar seek (pointer/touch drag)
-  const seekFromClientX = useCallback((clientX: number) => {
-    const bar = progressBarRef.current;
-    const audio = audioRef.current;
-    if (!bar || !audio || !audio.duration) return;
-    const rect = bar.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    const newTime = ratio * audio.duration;
-    audio.currentTime = newTime;
-    setCurrentTime(newTime);
-  }, []);
+  // Progress bar seek (pointer/touch drag + keyboard)
+  const seekFromClientX = useCallback(
+    (clientX: number) => {
+      const bar = progressBarRef.current;
+      const audio = audioRef.current;
+      if (!bar || !audio || !audio.duration) return;
+      const rect = bar.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const newTime = ratio * audio.duration;
+      audio.currentTime = newTime;
+      setCurrentTime(newTime);
+      persistProgress(currentIndex, newTime);
+    },
+    [currentIndex, persistProgress]
+  );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isSeekingRef.current = true;
@@ -445,6 +573,30 @@ export default function GuardianAudiolibroPage() {
     } catch {
       // ignore
     }
+  };
+
+  const handleProgressKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const audio = audioRef.current;
+    if (!audio || !audio.duration) return;
+    let nextTime = audio.currentTime;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      nextTime = Math.min(audio.duration, audio.currentTime + 5);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      nextTime = Math.max(0, audio.currentTime - 5);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      nextTime = 0;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      nextTime = audio.duration;
+    } else {
+      return;
+    }
+    audio.currentTime = nextTime;
+    setCurrentTime(nextTime);
+    persistProgress(currentIndex, nextTime);
   };
 
   const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -471,8 +623,15 @@ export default function GuardianAudiolibroPage() {
           color: #FBF6EC;
           font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
           overflow-x: hidden;
-          padding-bottom: 240px;
+          padding-bottom: 245px;
           -webkit-font-smoothing: antialiased;
+        }
+
+        .gdt-root button:focus-visible,
+        .gdt-root a:focus-visible,
+        .gdt-root [tabindex]:focus-visible {
+          outline: 3px solid #E8C97A;
+          outline-offset: 2px;
         }
 
         .gdt-stars {
@@ -516,7 +675,7 @@ export default function GuardianAudiolibroPage() {
         .gdt-header {
           text-align: center;
           max-width: 680px;
-          margin: 0 auto 32px;
+          margin: 0 auto 28px;
         }
 
         .gdt-cover-wrap {
@@ -577,8 +736,104 @@ export default function GuardianAudiolibroPage() {
           font-size: clamp(1rem, 2.4vw, 1.18rem);
           line-height: 1.65;
           color: rgba(251, 246, 236, 0.88);
-          margin: 0 auto;
+          margin: 0 auto 20px;
           max-width: 560px;
+        }
+
+        .gdt-status-bar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          margin-top: 8px;
+        }
+
+        .gdt-counter-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: rgba(251, 246, 236, 0.1);
+          border: 1px solid rgba(232, 201, 122, 0.38);
+          color: #FBF6EC;
+          font-size: 0.9rem;
+          font-weight: 700;
+          padding: 8px 16px;
+          border-radius: 9999px;
+        }
+
+        .gdt-resume-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          background: linear-gradient(145deg, #CFA64A, #B8913A);
+          color: #FBF6EC;
+          border: none;
+          font-family: 'Nunito', sans-serif;
+          font-size: 0.9rem;
+          font-weight: 800;
+          padding: 9px 18px;
+          border-radius: 9999px;
+          cursor: pointer;
+          box-shadow: 0 8px 22px rgba(184, 145, 58, 0.38);
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .gdt-resume-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 12px 26px rgba(184, 145, 58, 0.5);
+        }
+
+        /* Celebration card */
+        .gdt-celebration {
+          max-width: 680px;
+          margin: 0 auto 28px;
+          background: #FBF6EC;
+          color: #4A2340;
+          border: 2px solid #B8913A;
+          border-radius: 24px;
+          padding: 20px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 16px;
+          box-shadow: 0 18px 44px rgba(184, 145, 58, 0.25), 0 0 0 4px rgba(184, 145, 58, 0.15);
+        }
+
+        .gdt-celebration-img {
+          width: 112px;
+          height: 112px;
+          border-radius: 20px;
+          object-fit: cover;
+          border: 2px solid #B8913A;
+          box-shadow: 0 10px 24px rgba(74, 35, 64, 0.2);
+          flex-shrink: 0;
+        }
+
+        .gdt-celebration-badge {
+          display: inline-block;
+          font-size: 0.74rem;
+          font-weight: 800;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: #B8913A;
+          margin-bottom: 6px;
+        }
+
+        .gdt-celebration-title {
+          font-family: 'Playfair Display', Georgia, serif;
+          font-size: 1.4rem;
+          font-weight: 700;
+          color: #4A2340;
+          margin: 0 0 6px;
+          line-height: 1.25;
+        }
+
+        .gdt-celebration-text {
+          margin: 0;
+          font-size: 0.94rem;
+          color: rgba(74, 35, 64, 0.82);
         }
 
         .gdt-layout {
@@ -672,6 +927,21 @@ export default function GuardianAudiolibroPage() {
           padding: 2px 7px;
           border-radius: 9999px;
           line-height: 1.3;
+        }
+
+        .gdt-card-done-star {
+          position: absolute;
+          bottom: 5px;
+          right: 5px;
+          width: 22px;
+          height: 22px;
+          border-radius: 9999px;
+          background: #B8913A;
+          color: #FBF6EC;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 2px 6px rgba(30, 27, 58, 0.45);
         }
 
         .gdt-card-body {
@@ -1050,11 +1320,60 @@ export default function GuardianAudiolibroPage() {
           border-radius: 10px;
         }
 
+        /* Footer */
         .gdt-footer {
           text-align: center;
-          margin-top: 40px;
-          font-size: 0.84rem;
-          color: rgba(251, 246, 236, 0.58);
+          max-width: 640px;
+          margin: 48px auto 0;
+          padding-top: 28px;
+          border-top: 1px solid rgba(232, 201, 122, 0.22);
+        }
+
+        .gdt-footer-quote {
+          font-family: 'Playfair Display', Georgia, serif;
+          font-style: italic;
+          font-size: 1.12rem;
+          line-height: 1.55;
+          color: #E8C97A;
+          margin: 0 0 20px;
+        }
+
+        .gdt-footer-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          text-decoration: none;
+          color: #FBF6EC;
+          border: 1.5px solid rgba(232, 201, 122, 0.55);
+          background: rgba(184, 145, 58, 0.14);
+          padding: 11px 22px;
+          border-radius: 9999px;
+          font-size: 0.92rem;
+          font-weight: 700;
+          transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+          margin-bottom: 20px;
+        }
+
+        .gdt-footer-btn:hover {
+          background: rgba(184, 145, 58, 0.28);
+          border-color: #E8C97A;
+          transform: translateY(-2px);
+        }
+
+        .gdt-footer-note {
+          font-size: 0.8rem;
+          line-height: 1.5;
+          color: rgba(251, 246, 236, 0.62);
+          margin: 0;
+        }
+
+        @media (min-width: 640px) {
+          .gdt-celebration {
+            flex-direction: row;
+            text-align: left;
+            padding: 22px 26px;
+          }
         }
 
         /* Desktop layout: player side-by-side sticky */
@@ -1176,7 +1495,7 @@ export default function GuardianAudiolibroPage() {
           ))}
         </div>
 
-        <audio ref={audioRef} src={currentStory.audio} preload="metadata" />
+        <audio ref={audioRef} preload="none" />
 
         <div className="gdt-container">
           {/* Header */}
@@ -1186,6 +1505,7 @@ export default function GuardianAudiolibroPage() {
                 src="/images/guardian-audiolibro/portada-con-titulo.jpg"
                 alt="El Pequeño Guardián del Tesoro · Cuentos para dormir"
                 className="gdt-cover-img"
+                loading="lazy"
               />
             </div>
 
@@ -1199,7 +1519,55 @@ export default function GuardianAudiolibroPage() {
               &ldquo;Hola, cariño. Apaga la luz, acomódate en la almohada y elige un cuento. Esta noche
               viajamos al Valle del Tesoro.&rdquo;
             </p>
+
+            {/* Counter + Resume button */}
+            <div className="gdt-status-bar">
+              <div className="gdt-counter-pill" aria-live="polite">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#E8C97A" aria-hidden="true">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+                <span>Has escuchado {completedIds.length} de 10 cuentos</span>
+              </div>
+
+              {resumePrompt && (
+                <button
+                  type="button"
+                  onClick={handleResumeSaved}
+                  className="gdt-resume-btn"
+                  aria-label={`Seguir donde quedamos: cuento ${STORIES[resumePrompt.index].numberLabel}, ${STORIES[resumePrompt.index].title}`}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.14v14l11-7-11-7z" />
+                  </svg>
+                  <span>
+                    Seguir donde quedamos ({STORIES[resumePrompt.index].numberLabel} · {formatTime(resumePrompt.time)})
+                  </span>
+                </button>
+              )}
+            </div>
           </header>
+
+          {/* Celebration card when all 10 stories completed */}
+          {allCompleted && (
+            <section className="gdt-celebration" aria-label="Felicitación por completar los 10 cuentos">
+              <img
+                src="/images/guardian-audiolibro/portada-cuadrada.jpg"
+                alt="El Pequeño Guardián del Tesoro"
+                className="gdt-celebration-img"
+                loading="lazy"
+              />
+              <div>
+                <div className="gdt-celebration-badge">★ 10 DE 10 CUENTOS COMPLETADOS ★</div>
+                <h2 className="gdt-celebration-title">
+                  ¡Eres un Pequeño Guardián del Tesoro, cariño!
+                </h2>
+                <p className="gdt-celebration-text">
+                  Has recorrido todo el Valle del Tesoro. Puedes volver a escuchar tus cuentos favoritos
+                  cada noche antes de dormir.
+                </p>
+              </div>
+            </section>
+          )}
 
           {/* Main layout: list + player */}
           <div className="gdt-layout">
@@ -1207,12 +1575,13 @@ export default function GuardianAudiolibroPage() {
             <section className="gdt-list-section" aria-label="Lista de cuentos">
               <div className="gdt-list-heading">
                 <span>Los 10 cuentos del Valle</span>
-                <span className="gdt-list-count">10 episodios</span>
+                <span className="gdt-list-count">{completedIds.length}/10 escuchados</span>
               </div>
 
               <div className="gdt-list">
                 {STORIES.map((story, idx) => {
                   const isActive = idx === currentIndex;
+                  const isCompleted = completedIds.includes(story.id);
                   return (
                     <button
                       key={story.id}
@@ -1220,6 +1589,7 @@ export default function GuardianAudiolibroPage() {
                       onClick={() => handleCardClick(idx)}
                       className={`gdt-card ${isActive ? 'gdt-card-active' : ''}`}
                       aria-current={isActive ? 'true' : undefined}
+                      aria-label={`Cuento ${story.numberLabel}: ${story.title}, duración ${story.duration}${isCompleted ? ', ya escuchado' : ''}`}
                     >
                       <div className="gdt-card-thumb-wrap">
                         <img
@@ -1229,6 +1599,13 @@ export default function GuardianAudiolibroPage() {
                           loading="lazy"
                         />
                         <span className="gdt-card-num">{story.numberLabel}</span>
+                        {isCompleted && (
+                          <span className="gdt-card-done-star" title="Cuento escuchado" aria-hidden="true">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                            </svg>
+                          </span>
+                        )}
                       </div>
 
                       <div className="gdt-card-body">
@@ -1266,6 +1643,7 @@ export default function GuardianAudiolibroPage() {
                     src={currentStory.image}
                     alt={currentStory.title}
                     className="gdt-player-art"
+                    loading="lazy"
                   />
                   <div className="gdt-player-meta">
                     <p className="gdt-player-kicker">Cuento {currentStory.numberLabel} de 10</p>
@@ -1284,10 +1662,12 @@ export default function GuardianAudiolibroPage() {
                     aria-valuemin={0}
                     aria-valuemax={Math.floor(duration || 0)}
                     aria-valuenow={Math.floor(currentTime)}
+                    aria-valuetext={`${formatTime(currentTime)} de ${duration > 0 ? formatTime(duration) : currentStory.duration}`}
                     tabIndex={0}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}
+                    onKeyDown={handleProgressKeyDown}
                   >
                     <div className="gdt-progress-rail">
                       <div
@@ -1314,7 +1694,7 @@ export default function GuardianAudiolibroPage() {
                     onClick={handlePrev}
                     aria-label="Cuento anterior"
                   >
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
                     </svg>
                   </button>
@@ -1326,11 +1706,18 @@ export default function GuardianAudiolibroPage() {
                     aria-label={isPlaying ? 'Pausar cuento' : 'Reproducir cuento'}
                   >
                     {isPlaying ? (
-                      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                         <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
                       </svg>
                     ) : (
-                      <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" style={{ marginLeft: '3px' }}>
+                      <svg
+                        width="30"
+                        height="30"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        style={{ marginLeft: '3px' }}
+                        aria-hidden="true"
+                      >
                         <path d="M8 5.14v14l11-7-11-7z" />
                       </svg>
                     )}
@@ -1342,7 +1729,7 @@ export default function GuardianAudiolibroPage() {
                     onClick={handleNext}
                     aria-label="Cuento siguiente"
                   >
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
                     </svg>
                   </button>
@@ -1356,6 +1743,7 @@ export default function GuardianAudiolibroPage() {
                       type="button"
                       role="switch"
                       aria-checked={autoplay}
+                      aria-label="Reproducir todos seguidos"
                       onClick={() => {
                         clearAutoplayTimer();
                         setAutoplay((prev) => !prev);
@@ -1375,6 +1763,8 @@ export default function GuardianAudiolibroPage() {
                         key={mins}
                         type="button"
                         onClick={() => selectSleepTimer(mins)}
+                        aria-pressed={sleepOption === mins}
+                        aria-label={mins === 0 ? 'Apagar temporizador para dormir' : `Temporizador de ${mins} minutos`}
                         className={`gdt-sleep-btn ${sleepOption === mins ? 'gdt-sleep-btn-active' : ''}`}
                       >
                         {mins === 0 ? 'Apagado' : `${mins} min`}
@@ -1384,13 +1774,13 @@ export default function GuardianAudiolibroPage() {
                 </div>
 
                 {nextCountdown !== null && (
-                  <div className="gdt-notice">
+                  <div className="gdt-notice" role="status" aria-live="polite">
                     Siguiente cuento en {nextCountdown} s…
                   </div>
                 )}
 
                 {isFadingOut && (
-                  <div className="gdt-notice">
+                  <div className="gdt-notice" role="status" aria-live="polite">
                     Bajando el volumen suavemente para dormir…
                   </div>
                 )}
@@ -1398,8 +1788,24 @@ export default function GuardianAudiolibroPage() {
             </aside>
           </div>
 
+          {/* Footer */}
           <footer className="gdt-footer">
-            El Pequeño Guardián del Tesoro · Vivienne Wolski · Acceso exclusivo para familias
+            <p className="gdt-footer-quote">
+              &ldquo;Las fortunas no se heredan, cariño. Se heredan las costumbres.&rdquo; — Vivienne
+            </p>
+            <a
+              href={APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="gdt-footer-btn"
+              aria-label="Jugar las misiones en la app (se abre en una nueva pestaña)"
+            >
+              Jugar las misiones en la app
+            </a>
+            <p className="gdt-footer-note">
+              Para niños de 6 a 12 años · Este contenido es solo para compradores; por favor no
+              compartas el enlace.
+            </p>
           </footer>
         </div>
       </div>
