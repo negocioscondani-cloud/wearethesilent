@@ -7,8 +7,10 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Headphones,
   ShieldCheck,
   Sparkles,
+  Volume2,
   X,
 } from 'lucide-react';
 import { registerInGuardianWaitlistClient } from '@/lib/guardian-waitlist-client';
@@ -128,7 +130,7 @@ export default function GuardianWaitlistPage() {
         </Link>
 
         <span className="text-[10px] font-mono uppercase tracking-[0.24em] text-[#6B1F2A]">
-          6 a 12 años · Lista de Espera
+          Audiolibro + PDF · 6 a 12 años
         </span>
       </header>
 
@@ -140,7 +142,7 @@ export default function GuardianWaitlistPage() {
             <div className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#6B1F2A]/10 border border-[#6B1F2A]/25 text-[#6B1F2A] text-[10px] font-mono uppercase tracking-[0.22em]">
                 <Sparkles className="w-3 h-3" />
-                <span>Próximo Lanzamiento · Libro Ilustrado</span>
+                <span>Audiolibro + Libro PDF · Lista de Espera</span>
               </div>
 
               <div className="space-y-2.5">
@@ -149,7 +151,7 @@ export default function GuardianWaitlistPage() {
                   <span className="italic font-normal text-[#6B1F2A]">del Tesoro.</span>
                 </h1>
                 <p className="text-sm sm:text-base text-[#5C4A3E] leading-relaxed">
-                  10 misiones semanales en familia para que tus hijos aprendan, practiquen y enseñen sobre el dinero.
+                  <strong>Audiolibro de cuentos para dormir + Guía PDF ilustrada</strong> con 10 misiones semanales para que tus hijos aprendan, practiquen y enseñen sobre el dinero.
                 </p>
               </div>
 
@@ -266,17 +268,47 @@ export default function GuardianWaitlistPage() {
               </div>
             </div>
 
-            {/* Right: Hero Illustration */}
-            <div className="lg:col-span-6">
+            {/* Right: Hero Illustration + Sample Storybook Audio Player */}
+            <div className="lg:col-span-6 space-y-4">
               <div className="rounded-3xl overflow-hidden border-2 border-[#B08D57] shadow-[0_24px_60px_rgba(43,29,20,0.14)] bg-[#FAF5EC]">
                 <div className="relative aspect-[16/10] w-full">
                   <Image
                     src="/images/guardian/hero-cofre.jpg"
-                    alt="El Pequeño Guardián del Tesoro"
+                    alt="El Pequeño Guardián del Tesoro · Audiolibro y PDF"
                     fill
                     priority
                     sizes="(max-width: 1024px) 95vw, 520px"
                     className="object-cover"
+                  />
+                </div>
+
+                {/* Audio Muestra del Audiolibro */}
+                <div className="p-5 bg-[#2B1D14] text-[#F7F1E6] space-y-3 border-t border-[#B08D57]/50">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#E6D5B8]">
+                      <Headphones className="w-3.5 h-3.5 text-[#B08D57]" />
+                      <span>Escucha una muestra del Audiolibro</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#B08D57]">
+                      <Volume2 className="w-3 h-3" />
+                      <span>1:20</span>
+                    </span>
+                  </div>
+
+                  <div>
+                    <p className="font-headline text-lg text-[#F7F1E6] leading-snug">
+                      Capítulo 1 · El mercado sin monedas
+                    </p>
+                    <p className="text-[11px] font-serif italic text-[#E6D5B8]">
+                      &ldquo;Hola cariño, acomódate en tu almohada. Esta noche abrimos el libro dorado...&rdquo;
+                    </p>
+                  </div>
+
+                  <audio
+                    controls
+                    preload="metadata"
+                    src="/audio/guardian-cap01-ejemplo.mp3"
+                    className="w-full h-10"
                   />
                 </div>
               </div>
@@ -385,20 +417,20 @@ export default function GuardianWaitlistPage() {
 
             <div className="md:col-span-6 space-y-4">
               <h2 className="font-headline text-2xl sm:text-3xl text-[#2B1D14]">
-                Incluye el Árbol del Tesoro y todos los imprimibles
+                Qué incluye: Audiolibro + Libro PDF
               </h2>
               <ul className="space-y-2 text-xs sm:text-sm text-[#5C4A3E]">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0" />
-                  <span>10 cuentos de Vivienne y 10 juegos familiares</span>
+                  <span><strong>Audiolibro completo</strong> con los 10 cuentos narrados por Vivienne</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0" />
-                  <span>Tablero de insignias, etiquetas de los 3 frascos y tarjetas</span>
+                  <span><strong>Guía PDF ilustrada</strong> con los 10 juegos familiares, tablero y etiquetas</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0" />
-                  <span>Diploma de Maestro y Árbol del Tesoro generacional</span>
+                  <span><strong>Diploma de Maestro</strong> y Árbol del Tesoro imprimible</span>
                 </li>
               </ul>
 
