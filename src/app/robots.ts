@@ -12,6 +12,8 @@ export default function robots(): MetadataRoute.Robots {
         '/admin/',
         '/audios/admin',
         '/audios/admin/',
+        '/guardian/admin',
+        '/guardian/admin/',
         '/dashboard/',
         '/the-silent-studio-guide/',
         '/secret-access-portal/',
