@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -8,12 +8,13 @@ import {
   ArrowRight,
   CheckCircle2,
   Headphones,
-  ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
-import { registerInGuardianWaitlistClient } from '@/lib/guardian-waitlist-client';
+
+const GUMROAD_GUARDIAN_URL = 'https://viviennewolski.gumroad.com/l/guardian-del-tesoro';
 
 const MISSIONS_GALLERY = [
   { num: '01', title: '¿De dónde salió el dinero?', image: '/images/guardian/mision-01-trueque.jpg' },
@@ -28,94 +29,8 @@ const MISSIONS_GALLERY = [
   { num: '10', title: 'La Clase del Maestro', image: '/images/guardian/mision-10-maestro.jpg' },
 ];
 
-const LOCAL_GUARDIAN_KEY = 'guardian_tesoro_waitlist_user_v1';
-
-export default function GuardianWaitlistPage() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [childAgeRange, setChildAgeRange] = useState('6 a 12 años');
-  const [consentAccepted, setConsentAccepted] = useState(false);
-  const [showConsentModal, setShowConsentModal] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedUser, setSubmittedUser] = useState<{ name: string; email: string } | null>(null);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(LOCAL_GUARDIAN_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.name && parsed?.email) {
-          setSubmittedUser(parsed);
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMsg('');
-
-    const cleanName = name.trim();
-    const cleanEmail = email.trim().toLowerCase();
-
-    if (!cleanName) {
-      setErrorMsg('Por favor ingresa tu nombre.');
-      return;
-    }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMsg('Por favor ingresa un correo electrónico válido.');
-      return;
-    }
-    if (!consentAccepted) {
-      setErrorMsg(
-        'Debes marcar la casilla aceptando el correo de confirmación y el uso de tus datos para comunicaciones y publicidad.'
-      );
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await registerInGuardianWaitlistClient({
-        name: cleanName,
-        email: cleanEmail,
-        childAgeRange,
-        source: 'wearethesilent.com/guardian',
-        consentAccepted: true,
-        marketingConsentAccepted: true,
-      });
-
-      await fetch('/api/guardian-waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: cleanName,
-          email: cleanEmail,
-          childAgeRange,
-          source: 'wearethesilent.com/guardian',
-          consentAccepted: true,
-          marketingConsentAccepted: true,
-        }),
-      }).catch(() => {});
-
-      const userObj = { name: cleanName, email: cleanEmail };
-      setSubmittedUser(userObj);
-      try {
-        localStorage.setItem(LOCAL_GUARDIAN_KEY, JSON.stringify(userObj));
-      } catch {
-        // ignore
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const scrollToForm = () => {
-    const el = document.getElementById('formulario-guardian');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
+export default function GuardianSalesPage() {
+  const [showBuyPopup, setShowBuyPopup] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#F7F1E6] text-[#2B1D14] flex flex-col justify-between font-body selection:bg-[#6B1F2A] selection:text-[#F7F1E6]">
@@ -129,20 +44,29 @@ export default function GuardianWaitlistPage() {
           <span>Vivienne Wolski</span>
         </Link>
 
-        <span className="text-[10px] font-mono uppercase tracking-[0.24em] text-[#6B1F2A]">
+        <span className="text-[10px] font-mono uppercase tracking-[0.24em] text-[#6B1F2A] hidden sm:inline">
           Audiolibro + PDF · 6 a 12 años
         </span>
+
+        <a
+          href={GUMROAD_GUARDIAN_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#6B1F2A] font-semibold hover:underline"
+        >
+          Comprar ahora →
+        </a>
       </header>
 
       <main className="flex-1 w-full">
-        {/* HERO + WAITLIST FORM (CLEAN & DIRECT) */}
-        <section className="max-w-5xl mx-auto px-5 sm:px-8 pt-10 pb-14 lg:py-14">
+        {/* HERO + SAMPLE AUDIO + DIRECT BUY CTA */}
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 pt-10 pb-14 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left: Title + Form */}
+            {/* Left: Title + Direct Buy Card */}
             <div className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#6B1F2A]/10 border border-[#6B1F2A]/25 text-[#6B1F2A] text-[10px] font-mono uppercase tracking-[0.22em]">
                 <Sparkles className="w-3 h-3" />
-                <span>Audiolibro + Libro PDF · Lista de Espera</span>
+                <span>Audiolibro + Libro PDF Ilustrado</span>
               </div>
 
               <div className="space-y-2.5">
@@ -159,112 +83,33 @@ export default function GuardianWaitlistPage() {
                 &ldquo;Las fortunas no se heredan, cariño. Se heredan las costumbres.&rdquo; — Vivienne
               </p>
 
-              {/* WAITLIST FORM */}
-              <div
-                id="formulario-guardian"
-                className="p-5 sm:p-6 rounded-2xl bg-[#FAF5EC] border border-[#B08D57]/60 shadow-[0_18px_45px_rgba(43,29,20,0.08)]"
-              >
-                {submittedUser ? (
-                  <div className="space-y-3">
-                    <div className="inline-flex items-center gap-2 text-[#6B1F2A] font-mono text-xs uppercase tracking-[0.18em]">
-                      <CheckCircle2 className="w-5 h-5" />
-                      <span>Lugar reservado</span>
-                    </div>
-                    <h2 className="font-headline text-2xl text-[#2B1D14]">
-                      Gracias, <span className="italic text-[#6B1F2A]">{submittedUser.name}</span>.
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#5C4A3E] leading-relaxed">
-                      Registramos <strong>{submittedUser.email}</strong>. Te avisaremos apenas abramos el lanzamiento del libro.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSubmittedUser(null);
-                        setName('');
-                        setEmail('');
-                        setConsentAccepted(false);
-                        try {
-                          localStorage.removeItem(LOCAL_GUARDIAN_KEY);
-                        } catch {
-                          // ignore
-                        }
-                      }}
-                      className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#8A7665] hover:text-[#2B1D14] underline underline-offset-4 cursor-pointer"
-                    >
-                      Registrar otro correo
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="space-y-3.5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input
-                        type="text"
-                        required
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Tu nombre *"
-                        className="w-full px-4 py-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] focus:border-[#6B1F2A] text-sm text-[#2B1D14] placeholder-[#9C8F85] focus:outline-none"
-                      />
-                      <input
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Tu correo electrónico *"
-                        className="w-full px-4 py-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] focus:border-[#6B1F2A] text-sm text-[#2B1D14] placeholder-[#9C8F85] focus:outline-none"
-                      />
-                    </div>
+              {/* DIRECT PURCHASE CARD */}
+              <div className="p-6 rounded-2xl bg-[#FAF5EC] border border-[#B08D57]/60 shadow-[0_18px_45px_rgba(43,29,20,0.08)] space-y-4">
+                <ul className="space-y-2 text-xs sm:text-sm text-[#2B1D14]">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0" />
+                    <span><strong>Audiolibro completo</strong> (10 cuentos narrados por Vivienne)</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0" />
+                    <span><strong>Libro PDF ilustrado</strong> + 10 juegos en casa e imprimibles</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0" />
+                    <span><strong>Descarga inmediata</strong> para niños de 6 a 12 años</span>
+                  </li>
+                </ul>
 
-                    <select
-                      value={childAgeRange}
-                      onChange={(e) => setChildAgeRange(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] focus:border-[#6B1F2A] text-xs sm:text-sm text-[#2B1D14] focus:outline-none"
-                    >
-                      <option value="6 a 8 años">Edad: 6 a 8 años</option>
-                      <option value="9 a 12 años">Edad: 9 a 12 años</option>
-                      <option value="6 a 12 años">Varios hijos / Familia</option>
-                      <option value="Para regalar">Para regalar</option>
-                    </select>
-
-                    {/* Mandatory Consent Checkbox */}
-                    <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={consentAccepted}
-                        onChange={(e) => {
-                          setConsentAccepted(e.target.checked);
-                          if (e.target.checked) setErrorMsg('');
-                        }}
-                        className="mt-0.5 w-4 h-4 accent-[#6B1F2A] rounded cursor-pointer shrink-0"
-                      />
-                      <span className="text-[11.5px] text-[#2B1D14] leading-snug">
-                        Acepto recibir el correo de confirmación y autorizo el uso de mis datos para avisos, novedades y publicidad del equipo de Vivienne.{' '}
-                        <button
-                          type="button"
-                          onClick={() => setShowConsentModal(true)}
-                          className="text-[#6B1F2A] underline underline-offset-2 cursor-pointer"
-                        >
-                          Ver detalle
-                        </button>
-                      </span>
-                    </label>
-
-                    {errorMsg && (
-                      <p className="text-xs text-[#6B1F2A] bg-[#6B1F2A]/10 px-3 py-2 rounded-lg">
-                        {errorMsg}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full py-3.5 px-6 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] disabled:opacity-60 text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.22em] transition flex items-center justify-center gap-2 shadow-md cursor-pointer"
-                    >
-                      <span>{isSubmitting ? 'Guardando...' : 'Unirme a la Lista de Espera'}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </form>
-                )}
+                <a
+                  href={GUMROAD_GUARDIAN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-4 px-6 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.22em] transition flex items-center justify-center gap-2 shadow-md"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Obtener Audiolibro + PDF Ahora</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
               </div>
             </div>
 
@@ -282,16 +127,16 @@ export default function GuardianWaitlistPage() {
                   />
                 </div>
 
-                {/* Audio Muestra del Audiolibro */}
+                {/* Audio Muestra Oficial (al terminar dispara el Pop-up de compra) */}
                 <div className="p-5 bg-[#2B1D14] text-[#F7F1E6] space-y-3 border-t border-[#B08D57]/50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#E6D5B8]">
                       <Headphones className="w-3.5 h-3.5 text-[#B08D57]" />
-                      <span>Escucha una muestra del Audiolibro</span>
+                      <span>Escucha el adelanto del Audiolibro</span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#B08D57]">
                       <Volume2 className="w-3 h-3" />
-                      <span>1:20</span>
+                      <span>Muestra Cap. 1</span>
                     </span>
                   </div>
 
@@ -308,6 +153,7 @@ export default function GuardianWaitlistPage() {
                     controls
                     preload="metadata"
                     src="/audio/guardian-cap01-ejemplo.mp3"
+                    onEnded={() => setShowBuyPopup(true)}
                     className="w-full h-10"
                   />
                 </div>
@@ -316,7 +162,7 @@ export default function GuardianWaitlistPage() {
           </div>
         </section>
 
-        {/* LOS 3 GRADOS (VISUAL & ULTRA-CONCISE) */}
+        {/* LOS 3 GRADOS */}
         <section className="border-t border-[#D8CBB8]/80 bg-[#FAF5EC] py-12 sm:py-16">
           <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-8 text-center">
             <div className="space-y-2">
@@ -361,13 +207,13 @@ export default function GuardianWaitlistPage() {
           </div>
         </section>
 
-        {/* GALERÍA VISUAL DE LAS 10 MISIONES (SOLO ILUSTRACIÓN + TÍTULO) */}
+        {/* GALERÍA VISUAL DE LAS 10 MISIONES */}
         <section className="border-t border-[#D8CBB8]/80 bg-[#F7F1E6] py-12 sm:py-16">
           <div className="max-w-5xl mx-auto px-5 sm:px-8 space-y-8">
             <div className="text-center space-y-1.5">
               <h2 className="font-headline text-3xl text-[#2B1D14]">Las 10 Misiones Semanales</h2>
               <p className="text-xs sm:text-sm text-[#5C4A3E]">
-                15 a 20 minutos por semana · Un cuento, un juego en casa y un reto.
+                15 a 20 minutos por semana · Un cuento en audio, un juego en casa y un reto.
               </p>
             </div>
 
@@ -434,14 +280,16 @@ export default function GuardianWaitlistPage() {
                 </li>
               </ul>
 
-              <button
-                type="button"
-                onClick={scrollToForm}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.2em] transition shadow-md cursor-pointer"
+              <a
+                href={GUMROAD_GUARDIAN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-7 py-4 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.2em] transition shadow-md"
               >
-                <span>Reservar mi lugar</span>
+                <ShoppingBag className="w-4 h-4" />
+                <span>Comprar Audiolibro + PDF</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </a>
             </div>
           </div>
         </section>
@@ -455,45 +303,67 @@ export default function GuardianWaitlistPage() {
         <span>© {new Date().getFullYear()} Vivienne Wolski · El Pequeño Guardián del Tesoro</span>
       </footer>
 
-      {/* Consent Modal */}
-      {showConsentModal && (
+      {/* POP-UP AUTOMÁTICO AL TERMINAR EL AUDIO DE MUESTRA */}
+      {showBuyPopup && (
         <div
-          onClick={() => setShowConsentModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E140E]/65 backdrop-blur-xs p-4"
+          onClick={() => setShowBuyPopup(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E140E]/75 backdrop-blur-sm p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full rounded-2xl bg-[#FAF5EC] border border-[#B08D57] p-6 shadow-2xl space-y-4 text-[#2B1D14]"
+            className="max-w-md w-full rounded-3xl overflow-hidden bg-[#FAF5EC] border-2 border-[#B08D57] shadow-[0_30px_90px_rgba(0,0,0,0.45)] text-[#2B1D14]"
           >
-            <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.2em] text-[#6B1F2A]">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Autorización de Datos y Publicidad</span>
-              </div>
+            <div className="relative aspect-[16/9] w-full bg-[#2B1D14]">
+              <Image
+                src="/images/guardian/hero-cofre.jpg"
+                alt="El Pequeño Guardián del Tesoro"
+                fill
+                sizes="448px"
+                className="object-cover"
+              />
               <button
                 type="button"
-                onClick={() => setShowConsentModal(false)}
-                className="p-1 text-[#8A7665] cursor-pointer"
+                onClick={() => setShowBuyPopup(false)}
+                aria-label="Cerrar"
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#2B1D14]/85 hover:bg-[#6B1F2A] text-[#F7F1E6] flex items-center justify-center transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#5C4A3E] leading-relaxed">
-              Al aceptar autorizas al equipo de <strong>Vivienne Wolski</strong> a guardar tu nombre y correo para enviarte el <strong>correo de confirmación</strong>, el aviso de lanzamiento de <em>El Pequeño Guardián del Tesoro</em> y comunicaciones comerciales o publicitarias de nuestros libros y programas. Puedes darte de baja en cualquier momento respondiendo <strong>BAJA</strong>.
-            </p>
+            <div className="p-6 sm:p-7 space-y-4 text-center">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6B1F2A]/10 text-[#6B1F2A] text-[10px] font-mono uppercase tracking-[0.2em]">
+                <Sparkles className="w-3 h-3" />
+                <span>Audiolibro Completo + Libro PDF</span>
+              </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setConsentAccepted(true);
-                setErrorMsg('');
-                setShowConsentModal(false);
-              }}
-              className="w-full py-3 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.18em] cursor-pointer"
-            >
-              Confirmar y aceptar
-            </button>
+              <h3 className="font-headline text-2xl sm:text-3xl leading-tight text-[#2B1D14]">
+                ¿Quieres escuchar cómo termina la historia de Lía y Teo?
+              </h3>
+
+              <p className="text-xs sm:text-sm text-[#5C4A3E] leading-relaxed">
+                Llévate hoy el <strong>Audiolibro completo (10 cuentos para dormir)</strong> junto con la <strong>Guía PDF ilustrada</strong>, juegos familiares, tablero de insignias y el Árbol del Tesoro.
+              </p>
+
+              <a
+                href={GUMROAD_GUARDIAN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-4 px-6 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.2em] transition flex items-center justify-center gap-2 shadow-lg"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Obtener El Pequeño Guardián</span>
+                <ArrowRight className="w-4 h-4" />
+              </a>
+
+              <button
+                type="button"
+                onClick={() => setShowBuyPopup(false)}
+                className="text-[11px] font-mono uppercase tracking-wider text-[#8A7665] hover:text-[#2B1D14] cursor-pointer"
+              >
+                Seguir viendo la página
+              </button>
+            </div>
           </div>
         </div>
       )}
