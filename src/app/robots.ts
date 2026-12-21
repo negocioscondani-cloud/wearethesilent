@@ -16,6 +16,8 @@ export default function robots(): MetadataRoute.Robots {
         '/guardian/admin/',
         '/guardian/audiolibro',
         '/guardian/audiolibro/',
+        '/frascos',
+        '/frascos/',
         '/dashboard/',
         '/the-silent-studio-guide/',
         '/secret-access-portal/',

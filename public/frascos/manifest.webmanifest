@@ -1,0 +1,17 @@
+{
+  "name": "Mis Tres Frascos · El Pequeño Guardián del Tesoro",
+  "short_name": "Mis Frascos",
+  "description": "Las 10 misiones del Pequeño Guardián del Tesoro: frascos, metas y cuentos para dormir con Vivienne.",
+  "lang": "es",
+  "start_url": "/frascos/index.html",
+  "scope": "/frascos/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FBF6EC",
+  "theme_color": "#4A2340",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

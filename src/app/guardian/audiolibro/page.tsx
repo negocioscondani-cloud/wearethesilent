@@ -19,7 +19,7 @@ interface SavedProgress {
 }
 
 const STORAGE_KEY = 'gdt_audiolibro_progress_v1';
-const APP_URL = 'https://wearethesilent.com/guardian';
+const APP_URL = 'https://wearethesilent.com/frascos';
 
 const STORIES: Story[] = [
   {

@@ -8,6 +8,14 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: '/frascos',
+        destination: '/frascos/index.html',
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {
