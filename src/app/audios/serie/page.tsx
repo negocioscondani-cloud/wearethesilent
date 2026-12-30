@@ -442,25 +442,16 @@ export default function AudiosSerieDirectaPage() {
                       <div className="flex-1 min-w-0 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#6B1F2A] font-bold">
-                              Ep{item.ep}
-                            </span>
                             <h3 className="font-headline text-lg sm:text-xl text-[#2B1D14] group-hover:text-[#6B1F2A] transition">
-                              {item.title}
+                              Ep{item.ep} · {item.title}
                             </h3>
                           </div>
 
                           <div className="flex items-center gap-2">
                             {isDone && (
-                              <span
-                                className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-[#6B1F2A]"
-                                title="Episodio escuchado"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span className="hidden sm:inline">Escuchado</span>
-                              </span>
+                              <CheckCircle2 className="w-4 h-4 text-[#6B1F2A]" />
                             )}
-                            <span className="text-[10.5px] font-mono px-2.5 py-0.5 rounded-full bg-[#EFE6D5] text-[#5C4A3E]">
+                            <span className="text-xs font-mono text-[#5C4A3E]">
                               {item.duration}
                             </span>
                           </div>
@@ -490,10 +481,6 @@ export default function AudiosSerieDirectaPage() {
                   />
                 </div>
                 <div className="flex-1 space-y-2.5 text-center sm:text-left">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#E6D5B8]">
-                    <Sparkles className="w-3 h-3 text-[#B08D57]" />
-                    <span>Episodios 04 al 10 + Cuaderno de Trabajo</span>
-                  </span>
                   <h3 className="font-headline text-xl sm:text-2xl text-[#F7F1E6]">
                     ¿Quieres escuchar más audios? Consigue el Cuaderno
                   </h3>
@@ -677,9 +664,6 @@ export default function AudiosSerieDirectaPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="inline-block text-[9.5px] font-mono uppercase tracking-[0.22em] text-[#6B1F2A] font-bold">
-                      Workbook Oficial · PDF + EPUB
-                    </span>
                     <h3 className="font-headline text-xl text-[#2B1D14] leading-snug">
                       El Cuaderno de Trabajo de Vivienne
                     </h3>
@@ -748,11 +732,6 @@ export default function AudiosSerieDirectaPage() {
               </div>
 
               <div className="md:col-span-8 space-y-5">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#B08D57]/20 text-[#E6D5B8] text-[10px] font-mono uppercase tracking-[0.24em]">
-                  <Sparkles className="w-3 h-3 text-[#B08D57]" />
-                  <span>El Siguiente Paso Natural</span>
-                </div>
-
                 <h2 className="font-headline text-3xl sm:text-4xl text-[#F7F1E6] leading-tight">
                   &ldquo;Un presupuesto no es un castigo, cariño. Es decidir adónde va tu dinero antes de que llegue.&rdquo;
                 </h2>
@@ -827,11 +806,10 @@ export default function AudiosSerieDirectaPage() {
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-lg rounded-3xl bg-[#FAF5EC] border-2 border-[#B08D57] shadow-[0_30px_90px_rgba(0,0,0,0.5)] overflow-hidden text-[#2B1D14]"
           >
-            <div className="bg-[#2B1D14] text-[#F7F1E6] px-6 py-5 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.24em] text-[#E6D5B8]">
-                <Sparkles className="w-3.5 h-3.5 text-[#B08D57]" />
-                <span>¡Escuchaste los 3 Audios de Muestra!</span>
-              </div>
+            <div className="bg-[#2B1D14] text-[#F7F1E6] px-6 py-4 flex items-center justify-between">
+              <span className="font-headline text-lg text-[#E6D5B8]">
+                Vivienne Wolski
+              </span>
               <button
                 type="button"
                 onClick={() => setShowWorkbookPopup(false)}
