@@ -239,6 +239,86 @@ export default function AudiosPlayerPage() {
   const [durationSec, setDurationSec] = useState(0);
   const [playbackRate, setPlaybackRate] = useState<number>(1);
 
+  // Web App Install prompt state
+  const [showInstallBanner, setShowInstallBanner] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: string }>;
+  } | null>(null);
+  const [isIosDevice, setIsIosDevice] = useState(false);
+  const [showIosSteps, setShowIosSteps] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as { standalone?: boolean }).standalone === true;
+    if (isStandalone) return;
+
+    try {
+      const dismissedAt = Number(localStorage.getItem('vivienne_audios_install_later') || 0);
+      if (dismissedAt && Date.now() - dismissedAt < 3 * 24 * 3600 * 1000) {
+        return;
+      }
+    } catch {
+      // ignore
+    }
+
+    const ios =
+      /iphone|ipad|ipod/i.test(window.navigator.userAgent) ||
+      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    setIsIosDevice(ios);
+
+    const timer = setTimeout(() => setShowInstallBanner(true), 1000);
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: string }>;
+        }
+      );
+      setShowInstallBanner(true);
+    };
+
+    const onInstalled = () => {
+      setShowInstallBanner(false);
+      setDeferredPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice.catch(() => ({ outcome: 'dismissed' }));
+      setDeferredPrompt(null);
+      if (choice.outcome === 'accepted') {
+        setShowInstallBanner(false);
+        return;
+      }
+    }
+    setShowIosSteps(true);
+  };
+
+  const dismissInstallBanner = () => {
+    setShowInstallBanner(false);
+    try {
+      localStorage.setItem('vivienne_audios_install_later', String(Date.now()));
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     let savedUserObj: {
       name: string;
@@ -470,6 +550,54 @@ export default function AudiosPlayerPage() {
       </header>
 
       <main className="flex-1 w-full">
+        {/* Banner para instalar la Web App al entrar */}
+        {showInstallBanner && (
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-6">
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] border border-[#B08D57]/70 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#B08D57] relative shrink-0">
+                  <Image
+                    src="/images/vivianne-wolski-hero.jpg"
+                    alt="Audios de Vivienne"
+                    fill
+                    sizes="44px"
+                    className="object-cover object-top"
+                  />
+                </div>
+                <div>
+                  <p className="font-headline text-base sm:text-lg text-[#F7F1E6]">
+                    Instala esta página como app en tu celular
+                  </p>
+                  <p className="text-xs text-[#E6D5B8]/85">
+                    {showIosSteps || isIosDevice
+                      ? 'En Safari toca Compartir (⬆︎) y elige «Agregar a inicio» para entrar con un toque.'
+                      : 'Agrégala a tu pantalla de inicio para escuchar tus audios diarios con un solo toque.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                {!isIosDevice && !showIosSteps && (
+                  <button
+                    type="button"
+                    onClick={handleInstallApp}
+                    className="px-4 py-2.5 rounded-xl bg-[#B08D57] hover:bg-[#C9A469] text-[#2B1D14] font-mono text-[11px] font-bold uppercase tracking-[0.16em] transition cursor-pointer"
+                  >
+                    Instalar App
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={dismissInstallBanner}
+                  className="px-3.5 py-2.5 rounded-xl border border-[#F7F1E6]/20 hover:bg-[#F7F1E6]/10 text-[#E6D5B8] font-mono text-[11px] uppercase tracking-[0.14em] transition cursor-pointer"
+                >
+                  Ahora no
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Welcome & User's Current Day Featured Episode Banner */}
         <section className="max-w-5xl mx-auto px-5 sm:px-8 pt-10 pb-12">
           <div className="p-6 sm:p-9 rounded-3xl bg-[#2B1D14] text-[#F7F1E6] border border-[#B08D57]/60 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">

@@ -1,0 +1,18 @@
+{
+  "name": "Audios de Vivienne · Dominio del Dinero",
+  "short_name": "Vivienne Audios",
+  "description": "Serie diaria de 10 audios de Vivienne Wolski sobre Dominio del Dinero y Libertad Financiera.",
+  "lang": "es",
+  "start_url": "/audios/escuchar",
+  "scope": "/audios/",
+  "display": "standalone",
+  "background_color": "#F7F1E6",
+  "theme_color": "#2B1D14",
+  "icons": [
+    {
+      "src": "/images/vivianne-wolski-hero.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
