@@ -13,13 +13,14 @@ export default function Footer() {
     setCurrentYear(new Date().getFullYear());
   }, []);
 
-  const hiddenRoutes = ['/', '/audios', '/diario', '/maison-wolski', '/oferta', '/influencer-ia', '/galeria', '/we-are-the-silent', '/menu-digital', '/mesaya', '/reels-ia', '/reels'];
+  const hiddenRoutes = ['/', '/coleccion', '/audios', '/audios/serie', '/diario', '/maison-wolski', '/oferta', '/influencer-ia', '/galeria', '/we-are-the-silent', '/menu-digital', '/mesaya', '/reels-ia', '/reels'];
   if (
     pathname.startsWith('/the-silent-studio-guide') || 
     pathname.startsWith('/manual') ||
     pathname.startsWith('/vivianne') ||
     pathname.startsWith('/closet') ||
     pathname.startsWith('/domingo') ||
+    pathname.startsWith('/guardian') ||
     hiddenRoutes.includes(pathname)
   ) {
     return null;

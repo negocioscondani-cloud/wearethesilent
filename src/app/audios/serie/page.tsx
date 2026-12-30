@@ -25,6 +25,7 @@ import { EPISODES_INDEX, type EpisodeIndexItem } from '@/app/audios/escuchar/pag
 
 const GUMROAD_WORKBOOK_URL = 'https://viviennewolski.gumroad.com/l/audios-vivienne';
 const STORAGE_KEY = 'vivienne_serie_directa_v1';
+const FREE_EPISODES = EPISODES_INDEX.slice(0, 3);
 
 function formatSeconds(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -49,7 +50,7 @@ export default function AudiosSerieDirectaPage() {
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const completedRef = useRef<string[]>([]);
 
-  const currentEpisode: EpisodeIndexItem = EPISODES_INDEX[currentIndex];
+  const currentEpisode: EpisodeIndexItem = FREE_EPISODES[currentIndex] || FREE_EPISODES[0];
 
   useEffect(() => {
     completedRef.current = completedEps;
@@ -68,7 +69,7 @@ export default function AudiosSerieDirectaPage() {
       if (
         typeof parsed.lastIndex === 'number' &&
         parsed.lastIndex >= 0 &&
-        parsed.lastIndex < EPISODES_INDEX.length
+        parsed.lastIndex < FREE_EPISODES.length
       ) {
         setCurrentIndex(parsed.lastIndex);
       }
@@ -101,7 +102,7 @@ export default function AudiosSerieDirectaPage() {
 
   const playEpisodeAt = useCallback(
     (index: number, shouldPlay = true) => {
-      const clamped = ((index % EPISODES_INDEX.length) + EPISODES_INDEX.length) % EPISODES_INDEX.length;
+      const clamped = ((index % FREE_EPISODES.length) + FREE_EPISODES.length) % FREE_EPISODES.length;
       clearCountdown();
       setCurrentIndex(clamped);
       setCurrentTime(0);
@@ -110,7 +111,7 @@ export default function AudiosSerieDirectaPage() {
 
       const audio = audioRef.current;
       if (!audio) return;
-      const targetUrl = EPISODES_INDEX[clamped].audioUrl;
+      const targetUrl = FREE_EPISODES[clamped].audioUrl;
       if (loadedSrcRef.current !== targetUrl) {
         audio.src = targetUrl;
         loadedSrcRef.current = targetUrl;
@@ -160,7 +161,7 @@ export default function AudiosSerieDirectaPage() {
   };
 
   const handleEpisodeCardClick = (index: number) => {
-    if (index === currentIndex && loadedSrcRef.current === EPISODES_INDEX[index].audioUrl) {
+    if (index === currentIndex && loadedSrcRef.current === FREE_EPISODES[index].audioUrl) {
       togglePlayPause();
     } else {
       playEpisodeAt(index, true);
@@ -219,7 +220,7 @@ export default function AudiosSerieDirectaPage() {
 
     const onEnded = () => {
       setIsPlaying(false);
-      const epCode = EPISODES_INDEX[currentIndex].ep;
+      const epCode = FREE_EPISODES[currentIndex].ep;
       const updated = completedRef.current.includes(epCode)
         ? completedRef.current
         : [...completedRef.current, epCode];
@@ -227,8 +228,8 @@ export default function AudiosSerieDirectaPage() {
       completedRef.current = updated;
       persistState(currentIndex, updated);
 
-      // Si terminó el último episodio (Ep 10), mostrar el pop-up de venta del Workbook
-      if (currentIndex >= EPISODES_INDEX.length - 1) {
+      // Si terminó el último episodio gratuito (Ep 03), mostrar el pop-up del Workbook
+      if (currentIndex >= FREE_EPISODES.length - 1) {
         setShowWorkbookPopup(true);
         return;
       }
@@ -306,9 +307,9 @@ export default function AudiosSerieDirectaPage() {
         </Link>
 
         <div className="hidden md:flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.24em] text-[#6B1F2A]">
-          <span>Serie Completa · 10 Audios Sin Espera</span>
+          <span>3 Audios de Muestra · Serie Completa en el Cuaderno</span>
           <span className="text-[#B08D57]">•</span>
-          <span>{completedEps.length}/10 Escuchados</span>
+          <span>{completedEps.filter((e) => ['01', '02', '03'].includes(e)).length}/3 Escuchados</span>
         </div>
 
         <a
@@ -331,10 +332,10 @@ export default function AudiosSerieDirectaPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6B1F2A] text-[#F7F1E6] text-[10px] font-mono uppercase tracking-[0.22em]">
                   <Volume2 className="w-3 h-3" />
-                  <span>Acceso Directo · 10 Episodios Completos</span>
+                  <span>3 Audios Gratis · Sin Espera</span>
                 </span>
                 <span className="text-xs font-mono text-[#E6D5B8]">
-                  ~15 min en total · Reproducción continua
+                  ~4.5 min en total · Reproducción continua
                 </span>
               </div>
 
@@ -344,7 +345,7 @@ export default function AudiosSerieDirectaPage() {
               </h1>
 
               <p className="text-sm sm:text-base text-[#E6D5B8]/90 leading-relaxed max-w-2xl">
-                Escucha los 10 audios de Vivienne de corrido, sin registros ni esperas. Dale play una vez y deja que cada episodio te acompañe paso a paso.
+                Escucha los primeros 3 audios de Vivienne de corrido. Si quieres escuchar los demás episodios y poner todo en práctica, consigue el Cuaderno de Trabajo y accede a la serie completa.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -354,7 +355,7 @@ export default function AudiosSerieDirectaPage() {
                   className="inline-flex items-center gap-2.5 px-7 py-4 rounded-xl bg-[#6B1F2A] hover:bg-[#8B2938] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.22em] transition shadow-lg cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-current" />
-                  <span>Escuchar los 10 Audios Seguidos</span>
+                  <span>Escuchar los 3 Audios Seguidos</span>
                 </button>
 
                 <a
@@ -410,14 +411,14 @@ export default function AudiosSerieDirectaPage() {
             <div className="lg:col-span-7 space-y-3.5">
               <div className="flex items-center justify-between px-1 pb-1">
                 <h2 className="font-headline text-2xl sm:text-3xl text-[#2B1D14]">
-                  Los 10 Episodios
+                  Los 3 Primeros Episodios
                 </h2>
                 <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#6B1F2A]">
-                  {completedEps.length}/10 Completados
+                  {completedEps.filter((e) => ['01', '02', '03'].includes(e)).length}/3 Completados
                 </span>
               </div>
 
-              {EPISODES_INDEX.map((item, idx) => {
+              {FREE_EPISODES.map((item, idx) => {
                 const isActive = idx === currentIndex;
                 const isDone = completedEps.includes(item.ep);
 
@@ -489,52 +490,51 @@ export default function AudiosSerieDirectaPage() {
                       </div>
                     </div>
 
-                    {/* Mid-page Workbook Promo Banner right after Episode 5 */}
-                    {idx === 4 && (
-                      <div className="my-6 p-6 rounded-2xl bg-gradient-to-br from-[#2B1D14] to-[#3E2429] text-[#F7F1E6] border border-[#B08D57]/70 shadow-lg flex flex-col sm:flex-row items-center gap-5">
-                        <div className="relative w-24 h-36 rounded-xl overflow-hidden border border-[#B08D57] shrink-0 shadow-md">
-                          <Image
-                            src="/images/cuaderno-vivienne-vertical.jpg"
-                            alt="El Cuaderno de Trabajo de Vivienne"
-                            fill
-                            sizes="96px"
-                            className="object-cover"
-                          />
-                        </div>
-                        <div className="flex-1 space-y-2 text-center sm:text-left">
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#E6D5B8]">
-                            <Sparkles className="w-3 h-3 text-[#B08D57]" />
-                            <span>Compañero Oficial de los 10 Audios</span>
-                          </span>
-                          <h3 className="font-headline text-xl sm:text-2xl text-[#F7F1E6]">
-                            Los audios te explican. El Cuaderno te pone a hacerlo.
-                          </h3>
-                          <p className="text-xs text-[#E6D5B8]/85 leading-relaxed">
-                            22 páginas en PDF imprimible + versión EPUB con tus tablas reales: 25-15-50-10, auditoría de fugas, método avalancha y tu cifra de libertad.
-                          </p>
-                          <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-3">
-                            <a
-                              href={GUMROAD_WORKBOOK_URL}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B08D57] hover:bg-[#C9A469] text-[#2B1D14] font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition"
-                            >
-                              <span>Obtener el Workbook</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </a>
-                            <Link
-                              href="/cuaderno"
-                              className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#E6D5B8] underline underline-offset-4 hover:text-white"
-                            >
-                              Ver capítulos
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </React.Fragment>
                 );
               })}
+
+              {/* Unlock all 10 audios + Workbook CTA card */}
+              <div className="my-6 p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-[#2B1D14] to-[#3E2429] text-[#F7F1E6] border-2 border-[#B08D57] shadow-xl flex flex-col sm:flex-row items-center gap-5">
+                <div className="relative w-24 h-36 rounded-xl overflow-hidden border border-[#B08D57] shrink-0 shadow-md">
+                  <Image
+                    src="/images/cuaderno-vivienne-vertical.jpg"
+                    alt="El Cuaderno de Trabajo de Vivienne"
+                    fill
+                    sizes="96px"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex-1 space-y-2.5 text-center sm:text-left">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[#E6D5B8]">
+                    <Sparkles className="w-3 h-3 text-[#B08D57]" />
+                    <span>Episodios 04 al 10 + Cuaderno de Trabajo</span>
+                  </span>
+                  <h3 className="font-headline text-xl sm:text-2xl text-[#F7F1E6]">
+                    ¿Quieres escuchar más audios? Consigue el Cuaderno
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#E6D5B8]/90 leading-relaxed">
+                    Al obtener el <strong>Cuaderno de Trabajo de Vivienne</strong> (PDF + EPUB), pones todo en práctica con tus números reales y accedes a los <strong>10 audios completos</strong> para tenerlos siempre a mano.
+                  </p>
+                  <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                    <a
+                      href={GUMROAD_WORKBOOK_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#B08D57] hover:bg-[#C9A469] text-[#2B1D14] font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition shadow-md"
+                    >
+                      <span>Conseguir el Cuaderno + Todos los Audios</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </a>
+                    <Link
+                      href="/cuaderno"
+                      className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#E6D5B8] underline underline-offset-4 hover:text-white"
+                    >
+                      Ver capítulos
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* RIGHT COLUMN (DESKTOP STICKY) / BOTTOM BAR (MOBILE FIXED): CONTINUOUS PLAYER + WORKBOOK CARD */}
@@ -555,7 +555,7 @@ export default function AudiosSerieDirectaPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <span className="block text-[10px] font-mono uppercase tracking-[0.22em] text-[#B08D57]">
-                        Sonando ahora · Episodio {currentEpisode.ep} de 10
+                        Sonando ahora · Episodio {currentEpisode.ep} de 3
                       </span>
                       <h3 className="font-headline text-lg lg:text-xl text-[#F7F1E6] truncate">
                         {currentEpisode.title}
@@ -846,7 +846,7 @@ export default function AudiosSerieDirectaPage() {
             <div className="bg-[#2B1D14] text-[#F7F1E6] px-6 py-5 flex items-center justify-between">
               <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.24em] text-[#E6D5B8]">
                 <Sparkles className="w-3.5 h-3.5 text-[#B08D57]" />
-                <span>¡Completaste los 10 Audios de Vivienne!</span>
+                <span>¡Escuchaste los 3 Audios de Muestra!</span>
               </div>
               <button
                 type="button"
@@ -871,10 +871,10 @@ export default function AudiosSerieDirectaPage() {
                 </div>
                 <div className="space-y-2 text-center sm:text-left">
                   <h3 className="font-headline text-2xl sm:text-3xl text-[#2B1D14] leading-tight">
-                    Ahora llévalo a tus números reales, cariño.
+                    ¿Quieres escuchar más audios y ponerlo en práctica?
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5C4A3E] leading-relaxed">
-                    Los audios te explican. <strong>El Cuaderno de Trabajo de Vivienne</strong> te pone a hacerlo con talleres prácticos, ejemplos resueltos y tu plan de 30 días.
+                    Consigue el <strong>Cuaderno de Trabajo de Vivienne</strong> (PDF + EPUB) para llevar todo a tus números reales y acceder a los <strong>10 audios completos</strong> para tenerlos siempre a mano.
                   </p>
                 </div>
               </div>

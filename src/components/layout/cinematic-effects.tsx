@@ -8,7 +8,16 @@ export default function CinematicEffects() {
 
   useEffect(() => {
     const revealElements = document.querySelectorAll('.reveal-text');
-    if (!revealElements.length || typeof IntersectionObserver === 'undefined') return;
+    if (!revealElements.length) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      revealElements.forEach((el) => el.classList.add('active'));
+      return;
+    }
 
     const scrollObserver = new IntersectionObserver(
       (entries) => {

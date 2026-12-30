@@ -5,8 +5,8 @@ import { ArrowUpRight } from 'lucide-react';
 export default function VivianneHomePage() {
   return (
     <div className="min-h-screen bg-[#F7F1E6] text-[#2B1D14] flex flex-col justify-between selection:bg-[#6B1F2A] selection:text-[#F7F1E6]">
-      {/* Minimalist Top Bar */}
-      <header className="w-full px-6 md:px-12 py-6 flex items-center justify-between border-b border-[#D8CBB8]/60">
+      {/* Translucent Minimalist Top Bar (Apple material layer) */}
+      <header className="apple-glass-cream sticky top-0 z-30 w-full px-6 md:px-12 py-5 flex items-center justify-between">
         <span className="text-[10px] uppercase tracking-[0.28em] text-[#8A7665]">
           París · Milán
         </span>
@@ -55,18 +55,33 @@ export default function VivianneHomePage() {
               <p className="text-[10px] uppercase tracking-[0.32em] text-[#6B1F2A] font-medium">
                 Universo Privado
               </p>
-              <h1 className="font-headline text-4xl sm:text-5xl tracking-tight text-[#2B1D14] leading-[1.08]">
+              <h1 className="font-headline apple-display text-4xl sm:text-5xl text-[#2B1D14]">
                 Vivienne <span className="italic font-light text-[#6B1F2A]">Wolski</span>
               </h1>
-              <p className="text-xs sm:text-sm text-[#5C4A3E] font-light max-w-sm mx-auto md:mx-0 pt-1">
+              <p className="text-xs sm:text-sm text-[#5C4A3E] font-light max-w-sm mx-auto md:mx-0 pt-1 leading-[1.55]">
                 Selecciona una estancia para entrar.
               </p>
             </div>
 
-            <nav aria-label="Estancias de Vivienne Wolski" className="flex flex-col gap-3.5 max-w-sm mx-auto md:mx-0 w-full">
+            <nav aria-label="Estancias de Vivienne Wolski" className="flex flex-col gap-3 max-w-sm mx-auto md:mx-0 w-full">
+              <Link
+                href="/coleccion"
+                className="apple-press group flex items-center justify-between px-6 py-4 rounded-2xl bg-[#1A1735] border border-[#E6CA7A]/55 hover:bg-[#26214A] text-[#FBF6EC] transition-colors shadow-[0_12px_28px_rgba(26,23,53,0.22)]"
+              >
+                <div className="flex flex-col text-left">
+                  <span className="text-[9.5px] font-mono uppercase tracking-[0.22em] text-[#E6CA7A]">
+                    3 Productos · $43 USD (Ahorras $10)
+                  </span>
+                  <span className="text-xs uppercase tracking-[0.2em] font-semibold mt-0.5">
+                    Colección completa Vivienne
+                  </span>
+                </div>
+                <ArrowUpRight className="w-4 h-4 text-[#E6CA7A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              </Link>
+
               <Link
                 href="/audios"
-                className="group flex items-center justify-between px-6 py-4 rounded-xl bg-[#6B1F2A] border border-[#6B1F2A] hover:bg-[#2B1D14] hover:border-[#2B1D14] text-[#F7F1E6] transition-all duration-300 shadow-md"
+                className="apple-press group flex items-center justify-between px-6 py-4 rounded-2xl bg-[#6B1F2A] border border-[#6B1F2A] hover:bg-[#2B1D14] hover:border-[#2B1D14] text-[#F7F1E6] transition-colors shadow-md"
               >
                 <div className="flex flex-col text-left">
                   <span className="text-[9px] font-mono uppercase tracking-[0.26em] text-[#E6D5B8]">
@@ -81,7 +96,7 @@ export default function VivianneHomePage() {
 
               <Link
                 href="/vivianne-wolski/armario"
-                className="group flex items-center justify-between px-6 py-4 rounded-xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#2B1D14] hover:bg-[#2B1D14] text-[#2B1D14] hover:text-[#F7F1E6] transition-all duration-300 shadow-sm"
+                className="apple-press group flex items-center justify-between px-6 py-4 rounded-2xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#2B1D14] hover:bg-[#2B1D14] text-[#2B1D14] hover:text-[#F7F1E6] transition-colors shadow-sm"
               >
                 <span className="text-xs uppercase tracking-[0.26em] font-medium">
                   Maison Wolski · La Boutique
@@ -91,7 +106,7 @@ export default function VivianneHomePage() {
 
               <Link
                 href="/diario"
-                className="group flex items-center justify-between px-6 py-4 rounded-xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#6B1F2A] hover:bg-[#6B1F2A] text-[#2B1D14] hover:text-[#F7F1E6] transition-all duration-300 shadow-sm"
+                className="apple-press group flex items-center justify-between px-6 py-4 rounded-2xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#6B1F2A] hover:bg-[#6B1F2A] text-[#2B1D14] hover:text-[#F7F1E6] transition-colors shadow-sm"
               >
                 <span className="text-xs uppercase tracking-[0.26em] font-medium">
                   El Blog de Vivi
@@ -101,7 +116,7 @@ export default function VivianneHomePage() {
 
               <Link
                 href="/domingo"
-                className="group flex items-center justify-between px-6 py-4 rounded-xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#2B1D14] hover:bg-[#2B1D14] text-[#2B1D14] hover:text-[#F7F1E6] transition-all duration-300 shadow-sm"
+                className="apple-press group flex items-center justify-between px-6 py-4 rounded-2xl bg-[#FAF5EC] border border-[#D8CBB8] hover:border-[#2B1D14] hover:bg-[#2B1D14] text-[#2B1D14] hover:text-[#F7F1E6] transition-colors shadow-sm"
               >
                 <span className="text-xs uppercase tracking-[0.26em] font-medium">
                   Honestidad Financiera

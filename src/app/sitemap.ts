@@ -6,6 +6,7 @@ const BASE_URL = 'https://wearethesilent.com';
 export default function sitemap(): MetadataRoute.Sitemap {
   const highPriorityRoutes = [
     { route: '', priority: 1.0, changeFrequency: 'daily' as const },
+    { route: '/coleccion', priority: 1.0, changeFrequency: 'weekly' as const },
     { route: '/oferta', priority: 1.0, changeFrequency: 'weekly' as const },
     { route: '/influencer-ia', priority: 1.0, changeFrequency: 'weekly' as const },
     { route: '/vivianne-wolski', priority: 1.0, changeFrequency: 'weekly' as const },

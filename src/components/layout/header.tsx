@@ -26,13 +26,14 @@ export default function Header() {
   const { language, setLanguage } = useLanguage();
   const { t } = useTranslation();
 
-  const hiddenRoutes = ['/', '/audios', '/diario', '/maison-wolski', '/oferta', '/influencer-ia', '/galeria', '/we-are-the-silent', '/menu-digital', '/mesaya', '/reels-ia', '/reels'];
+  const hiddenRoutes = ['/', '/coleccion', '/audios', '/audios/serie', '/diario', '/maison-wolski', '/oferta', '/influencer-ia', '/galeria', '/we-are-the-silent', '/menu-digital', '/mesaya', '/reels-ia', '/reels'];
   if (
     pathname.startsWith('/the-silent-studio-guide') ||
     pathname.startsWith('/manual') ||
     pathname.startsWith('/vivianne') ||
     pathname.startsWith('/closet') ||
     pathname.startsWith('/domingo') ||
+    pathname.startsWith('/guardian') ||
     hiddenRoutes.includes(pathname)
   ) {
     return null;
@@ -53,7 +54,7 @@ export default function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#C5A059]/25 bg-[#0A0D0E]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A0D0E]/75 backdrop-blur-xl backdrop-saturate-[180%]">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6 md:px-8 gap-3">
         {/* Left: Explicit Back Button + Brand */}
         <div className="flex items-center gap-3 sm:gap-4">
