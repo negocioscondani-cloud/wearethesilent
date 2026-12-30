@@ -306,12 +306,6 @@ export default function AudiosSerieDirectaPage() {
           <span>Vivienne Wolski</span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.24em] text-[#6B1F2A]">
-          <span>3 Audios de Muestra · Serie Completa en el Cuaderno</span>
-          <span className="text-[#B08D57]">•</span>
-          <span>{completedEps.filter((e) => ['01', '02', '03'].includes(e)).length}/3 Escuchados</span>
-        </div>
-
         <a
           href={GUMROAD_WORKBOOK_URL}
           target="_blank"
@@ -329,16 +323,6 @@ export default function AudiosSerieDirectaPage() {
         <section className="max-w-6xl mx-auto px-5 sm:px-8 pt-8 pb-8 lg:pt-12 lg:pb-10">
           <div className="p-6 sm:p-9 rounded-3xl bg-[#2B1D14] text-[#F7F1E6] border border-[#B08D57]/60 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6B1F2A] text-[#F7F1E6] text-[10px] font-mono uppercase tracking-[0.22em]">
-                  <Volume2 className="w-3 h-3" />
-                  <span>3 Audios Gratis · Sin Espera</span>
-                </span>
-                <span className="text-xs font-mono text-[#E6D5B8]">
-                  ~4.5 min en total · Reproducción continua
-                </span>
-              </div>
-
               <h1 className="font-headline text-3xl sm:text-4xl lg:text-5xl text-[#F7F1E6] leading-[1.08]">
                 Dominio del Dinero y{' '}
                 <span className="italic font-normal text-[#E6D5B8]">Libertad Financiera</span>
