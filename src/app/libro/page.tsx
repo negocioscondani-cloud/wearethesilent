@@ -8,11 +8,11 @@ import {
   Smartphone,
   FileSpreadsheet,
   Headphones,
+  Sparkles,
   BookOpen,
 } from 'lucide-react';
 
 const GUMROAD_CUADERNO_URL = 'https://viviennewolski.gumroad.com/l/audios-vivienne';
-const GUMROAD_NINOS_URL = 'https://viviennewolski.gumroad.com/l/guardian-del-tesoro';
 
 const HOW_IT_WORKS = [
   {
@@ -34,7 +34,7 @@ const PART_1_CHAPTERS = [
   'Fugas',
   'Sistema 25-15-50-10',
   'Deudas',
-  'Primera inversión',
+  'Inversión',
   'Interés compuesto',
   'Lo que destruye riqueza',
   'Número de libertad',
@@ -45,11 +45,11 @@ const PART_1_CHAPTERS = [
 
 const PART_2_CHAPTERS = [
   'Qué vender',
-  'Cliente y oferta',
+  'Cliente',
   'Precio',
-  'Contenido para redes',
+  'Contenido',
   'Publicidad',
-  'Del mensaje a la venta',
+  'Venta',
 ];
 
 const FORMATS = [
@@ -68,25 +68,30 @@ const FORMATS = [
     desc: 'Editable para completar directamente con sus propios números.',
     icon: FileSpreadsheet,
   },
+  {
+    title: 'Enlace a los audios',
+    desc: 'Acceso directo a la serie completa de audios de Vivienne.',
+    icon: Headphones,
+  },
 ];
 
 export default function LibroSalesPage() {
   return (
-    <div className="min-h-screen bg-[#F7F1E6] text-[#133126] selection:bg-[#133126] selection:text-[#F7F1E6]">
+    <div className="min-h-screen bg-[#F7F1E6] text-[#2B1D14] selection:bg-[#6B1F2A] selection:text-[#F7F1E6]">
       {/* 1. PORTADA */}
       <section className="px-5 pt-10 pb-14 sm:pt-16 sm:pb-20 max-w-5xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-            <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-[#B08D57] font-semibold">
+            <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-[#6B1F2A] font-semibold">
               Cuaderno de Trabajo · Vivienne Wolski
             </p>
 
-            <h1 className="font-headline text-4xl sm:text-5xl lg:text-[3.4rem] leading-[1.06] tracking-[-0.02em] text-[#133126]">
+            <h1 className="font-headline text-4xl sm:text-5xl lg:text-[3.4rem] leading-[1.06] tracking-[-0.02em] text-[#2B1D14]">
               Cariño, su dinero merece que usted lo conozca
             </h1>
 
-            <p className="text-base sm:text-lg text-[#133126]/80 leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Un cuaderno para entender en qué se va su dinero, ordenarlo y aprender a generar ingresos.
+            <p className="text-base sm:text-lg text-[#5C4A3E] leading-relaxed max-w-xl mx-auto lg:mx-0">
+              Ordene su dinero y aprenda a generar ingresos, una página a la vez.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center lg:items-start gap-3">
@@ -94,17 +99,17 @@ export default function LibroSalesPage() {
                 href={GUMROAD_CUADERNO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="apple-press w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-[#133126] hover:bg-[#0E241C] text-[#F7F1E6] font-semibold text-sm tracking-wide shadow-[0_14px_30px_rgba(19,49,38,0.22)] transition"
+                className="apple-press w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-[#6B1F2A] hover:bg-[#52161F] text-[#F7F1E6] font-semibold text-sm tracking-wide shadow-[0_14px_30px_rgba(107,31,42,0.22)] transition"
               >
                 <span>Quiero el cuaderno · US$27</span>
-                <ArrowRight className="w-4 h-4 text-[#C5A059]" />
+                <ArrowRight className="w-4 h-4 text-[#E6D5B8]" />
               </a>
             </div>
           </div>
 
-          {/* Video VSL */}
+          {/* Video horizontal 16:9 */}
           <div className="lg:col-span-5 flex justify-center">
-            <div className="w-full max-w-md rounded-2xl overflow-hidden bg-[#133126] border-2 border-[#C5A059] shadow-[0_24px_60px_rgba(19,49,38,0.22)]">
+            <div className="w-full max-w-md rounded-2xl overflow-hidden bg-[#2B1D14] border-2 border-[#B08D57] shadow-[0_24px_60px_rgba(43,29,20,0.20)]">
               <video
                 src="/video/vsl-vivienne.mp4"
                 poster="/images/cuaderno-vivienne-horizontal.jpg"
@@ -119,10 +124,10 @@ export default function LibroSalesPage() {
       </section>
 
       {/* 2. CÓMO SE APRENDE */}
-      <section className="bg-[#133126] text-[#F7F1E6] py-14 sm:py-20 px-5">
+      <section className="bg-[#6B1F2A] text-[#F7F1E6] py-14 sm:py-20 px-5">
         <div className="max-w-4xl mx-auto space-y-8">
           <div className="text-center space-y-2">
-            <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#C5A059]">
+            <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#E6D5B8]">
               Método práctico
             </p>
             <h2 className="font-headline text-3xl sm:text-4xl text-[#F7F1E6]">
@@ -134,10 +139,10 @@ export default function LibroSalesPage() {
             {HOW_IT_WORKS.map((item, idx) => (
               <div
                 key={idx}
-                className="p-6 rounded-2xl bg-white/[0.05] border border-[#C5A059]/35 space-y-2 text-center md:text-left"
+                className="p-6 rounded-2xl bg-white/[0.06] border border-[#B08D57]/45 space-y-2 text-center md:text-left"
               >
-                <h3 className="font-headline text-2xl text-[#C5A059]">{item.title}</h3>
-                <p className="text-sm sm:text-base text-[#F7F1E6]/85 leading-relaxed">{item.desc}</p>
+                <h3 className="font-headline text-2xl text-[#E6D5B8]">{item.title}</h3>
+                <p className="text-sm sm:text-base text-[#F7F1E6]/90 leading-relaxed">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -150,23 +155,23 @@ export default function LibroSalesPage() {
           <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#B08D57] font-semibold">
             Contenido completo
           </p>
-          <h2 className="font-headline text-3xl sm:text-4xl text-[#133126]">
+          <h2 className="font-headline text-3xl sm:text-4xl text-[#2B1D14]">
             Qué contiene · 17 capítulos
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Parte 1 */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#FFFDF8] border border-[#C5A059]/45 shadow-sm space-y-5">
+          {/* Ordene su dinero */}
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#FFFDF8] border border-[#B08D57]/45 shadow-sm space-y-5">
             <div className="space-y-1">
-              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B08D57] font-semibold">
+              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#6B1F2A] font-semibold">
                 Capítulos 1 al 11
               </span>
-              <h3 className="font-headline text-2xl text-[#133126]">
-                Parte 1, ordene su dinero
+              <h3 className="font-headline text-2xl text-[#2B1D14]">
+                Ordene su dinero
               </h3>
             </div>
-            <ol className="space-y-2.5 text-sm text-[#133126]/85">
+            <ol className="space-y-2.5 text-sm text-[#5C4A3E]">
               {PART_1_CHAPTERS.map((title, idx) => (
                 <li key={idx} className="flex items-baseline gap-3">
                   <span className="font-mono text-xs font-bold text-[#B08D57] w-5 shrink-0">
@@ -178,17 +183,17 @@ export default function LibroSalesPage() {
             </ol>
           </div>
 
-          {/* Parte 2 */}
-          <div className="p-6 sm:p-8 rounded-2xl bg-[#FFFDF8] border border-[#C5A059]/45 shadow-sm space-y-5">
+          {/* Genere ingresos */}
+          <div className="p-6 sm:p-8 rounded-2xl bg-[#FFFDF8] border border-[#B08D57]/45 shadow-sm space-y-5">
             <div className="space-y-1">
-              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#B08D57] font-semibold">
+              <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#6B1F2A] font-semibold">
                 Capítulos 12 al 17
               </span>
-              <h3 className="font-headline text-2xl text-[#133126]">
-                Parte 2, genere ingresos
+              <h3 className="font-headline text-2xl text-[#2B1D14]">
+                Genere ingresos
               </h3>
             </div>
-            <ol className="space-y-2.5 text-sm text-[#133126]/85">
+            <ol className="space-y-2.5 text-sm text-[#5C4A3E]">
               {PART_2_CHAPTERS.map((title, idx) => (
                 <li key={idx} className="flex items-baseline gap-3">
                   <span className="font-mono text-xs font-bold text-[#B08D57] w-5 shrink-0">
@@ -203,91 +208,105 @@ export default function LibroSalesPage() {
       </section>
 
       {/* 4. QUÉ RECIBE */}
-      <section className="bg-[#EFE6D5]/60 border-y border-[#C5A059]/30 py-14 sm:py-20 px-5">
+      <section className="bg-[#EFE6D5]/60 border-y border-[#B08D57]/30 py-14 sm:py-20 px-5">
         <div className="max-w-5xl mx-auto space-y-8">
           <div className="text-center space-y-2">
-            <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#B08D57] font-semibold">
+            <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#6B1F2A] font-semibold">
               Descarga inmediata
             </p>
-            <h2 className="font-headline text-3xl sm:text-4xl text-[#133126]">
+            <h2 className="font-headline text-3xl sm:text-4xl text-[#2B1D14]">
               Qué recibe
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {FORMATS.map((fmt, idx) => {
               const Icon = fmt.icon;
               return (
                 <div
                   key={idx}
-                  className="p-6 rounded-2xl bg-[#F7F1E6] border border-[#C5A059]/45 flex flex-col gap-3"
+                  className="p-6 rounded-2xl bg-[#F7F1E6] border border-[#B08D57]/45 flex flex-col gap-3"
                 >
-                  <div className="w-11 h-11 rounded-xl bg-[#133126] text-[#C5A059] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#6B1F2A] text-[#E6D5B8] flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="font-headline text-xl text-[#133126]">{fmt.title}</h3>
-                  <p className="text-sm text-[#133126]/75 leading-relaxed">{fmt.desc}</p>
+                  <h3 className="font-headline text-xl text-[#2B1D14]">{fmt.title}</h3>
+                  <p className="text-sm text-[#5C4A3E] leading-relaxed">{fmt.desc}</p>
                 </div>
               );
             })}
           </div>
-
-          <div className="text-center pt-2">
-            <a
-              href={GUMROAD_CUADERNO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="apple-press inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-9 py-4 rounded-xl bg-[#133126] hover:bg-[#0E241C] text-[#F7F1E6] font-semibold text-sm tracking-wide shadow-lg transition"
-            >
-              <span>Quiero el cuaderno · US$27</span>
-              <ArrowRight className="w-4 h-4 text-[#C5A059]" />
-            </a>
-          </div>
         </div>
       </section>
 
-      {/* 5. PARA LOS NIÑOS (producto aparte) */}
-      <section className="py-14 sm:py-20 px-5 max-w-3xl mx-auto">
-        <div className="p-7 sm:p-10 rounded-3xl bg-[#133126] text-[#F7F1E6] border-2 border-[#C5A059] text-center space-y-4 shadow-[0_24px_60px_rgba(19,49,38,0.24)]">
-          <div className="w-11 h-11 rounded-full bg-white/10 text-[#C5A059] flex items-center justify-center mx-auto">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#C5A059]">
-            Para los niños · Producto aparte
+      {/* 5. DOS BONOS INCLUIDOS */}
+      <section className="py-14 sm:py-20 px-5 max-w-5xl mx-auto space-y-8">
+        <div className="text-center space-y-2">
+          <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#B08D57] font-semibold">
+            Sin costo adicional
           </p>
-          <h2 className="font-headline text-3xl sm:text-4xl text-[#F7F1E6]">
-            El Pequeño Guardián del Tesoro
+          <h2 className="font-headline text-3xl sm:text-4xl text-[#2B1D14]">
+            Dos bonos incluidos
           </h2>
-          <p className="text-sm sm:text-base text-[#F7F1E6]/85 max-w-lg mx-auto leading-relaxed">
-            10 cuentos con juegos para que niños de 6 a 12 años aprendan sobre el dinero en familia.
-          </p>
-          <div className="pt-2">
-            <a
-              href={GUMROAD_NINOS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="apple-press inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-8 py-4 rounded-xl bg-[#C5A059] hover:bg-[#D4B16A] text-[#133126] font-bold text-sm tracking-wide transition shadow-md"
-            >
-              <span>Libro para niños · US$17</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Bono 1 */}
+          <div className="p-7 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] border-2 border-[#B08D57] space-y-3 shadow-lg">
+            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E6D5B8]">
+              <Sparkles className="w-3.5 h-3.5 text-[#B08D57]" />
+              <span>Bono 1</span>
+            </div>
+            <h3 className="font-headline text-2xl text-[#F7F1E6]">Asistente con IA</h3>
+            <p className="text-sm text-[#E6D5B8]/90 leading-relaxed">
+              Guía para configurarlo en Claude y recibir informes de sus gastos y metas, también por correo.
+            </p>
+            <p className="text-xs text-[#E6D5B8]/70 pt-1 border-t border-white/10">
+              Requiere plan de pago de Claude y un Gmail con los avisos de su banco.
+            </p>
           </div>
+
+          {/* Bono 2 */}
+          <div className="p-7 rounded-2xl bg-[#2B1D14] text-[#F7F1E6] border-2 border-[#B08D57] space-y-3 shadow-lg">
+            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E6D5B8]">
+              <BookOpen className="w-3.5 h-3.5 text-[#B08D57]" />
+              <span>Bono 2</span>
+            </div>
+            <h3 className="font-headline text-2xl text-[#F7F1E6]">
+              El Pequeño Guardián del Tesoro
+            </h3>
+            <p className="text-sm text-[#E6D5B8]/90 leading-relaxed">
+              10 cuentos con juegos para niños de 6 a 12 años.
+            </p>
+          </div>
+        </div>
+
+        <div className="text-center pt-2">
+          <a
+            href={GUMROAD_CUADERNO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="apple-press inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-9 py-4 rounded-xl bg-[#6B1F2A] hover:bg-[#52161F] text-[#F7F1E6] font-semibold text-sm tracking-wide shadow-[0_14px_30px_rgba(107,31,42,0.22)] transition"
+          >
+            <span>Quiero el cuaderno · US$27</span>
+            <ArrowRight className="w-4 h-4 text-[#E6D5B8]" />
+          </a>
         </div>
       </section>
 
       {/* 6. AUDIOS GRATIS */}
       <section className="px-5 pb-16 sm:pb-20 max-w-3xl mx-auto">
-        <div className="p-7 sm:p-9 rounded-2xl bg-[#FFFDF8] border border-[#C5A059]/50 text-center space-y-4">
-          <div className="w-11 h-11 rounded-full bg-[#133126]/10 text-[#133126] flex items-center justify-center mx-auto">
+        <div className="p-7 sm:p-9 rounded-2xl bg-[#FFFDF8] border border-[#B08D57]/50 text-center space-y-4">
+          <div className="w-11 h-11 rounded-full bg-[#6B1F2A]/10 text-[#6B1F2A] flex items-center justify-center mx-auto">
             <Headphones className="w-5 h-5" />
           </div>
-          <p className="font-headline text-2xl sm:text-3xl text-[#133126]">
-            ¿Prefiere empezar escuchando? Los audios son gratis.
+          <p className="font-headline text-2xl sm:text-3xl text-[#2B1D14]">
+            ¿Prefiere empezar escuchando?
           </p>
           <div>
             <a
               href="https://wearethesilent.com/audios"
-              className="apple-press inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl border-2 border-[#133126] text-[#133126] hover:bg-[#133126] hover:text-[#F7F1E6] font-semibold text-sm transition"
+              className="apple-press inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl border-2 border-[#6B1F2A] text-[#6B1F2A] hover:bg-[#6B1F2A] hover:text-[#F7F1E6] font-semibold text-sm transition"
             >
               <span>Quiero los audios gratis</span>
               <ArrowRight className="w-4 h-4" />
@@ -297,30 +316,30 @@ export default function LibroSalesPage() {
       </section>
 
       {/* 7. AVISO */}
-      <footer className="border-t border-[#C5A059]/30 bg-[#EFE6D5]/50 py-10 px-5">
+      <footer className="border-t border-[#D8CBB8]/80 bg-[#EFE6D5]/50 py-10 px-5">
         <div className="max-w-4xl mx-auto text-center space-y-4">
-          <p className="text-xs text-[#133126]/75 max-w-xl mx-auto leading-relaxed">
+          <p className="text-xs text-[#5C4A3E] max-w-xl mx-auto leading-relaxed">
             Material educativo; no es asesoría financiera ni garantiza resultados. Vivienne Wolski es un personaje creado con inteligencia artificial.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-mono text-[#133126]/65">
-            <Link href="/terms-of-service" className="hover:text-[#133126] underline underline-offset-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] font-mono text-[#8A7665]">
+            <Link href="/terms-of-service" className="hover:text-[#2B1D14] underline underline-offset-4">
               Términos y Condiciones
             </Link>
             <span>·</span>
-            <Link href="/privacy-policy" className="hover:text-[#133126] underline underline-offset-4">
+            <Link href="/privacy-policy" className="hover:text-[#2B1D14] underline underline-offset-4">
               Política de Privacidad
             </Link>
             <span>·</span>
-            <Link href="/cookie-policy" className="hover:text-[#133126] underline underline-offset-4">
+            <Link href="/cookie-policy" className="hover:text-[#2B1D14] underline underline-offset-4">
               Política de Cookies
             </Link>
             <span>·</span>
-            <Link href="/refund-policy" className="hover:text-[#133126] underline underline-offset-4">
+            <Link href="/refund-policy" className="hover:text-[#2B1D14] underline underline-offset-4">
               Política de Reembolso
             </Link>
             <span>·</span>
-            <Link href="/legal-notice" className="hover:text-[#133126] underline underline-offset-4">
+            <Link href="/legal-notice" className="hover:text-[#2B1D14] underline underline-offset-4">
               Aviso Legal
             </Link>
           </div>
