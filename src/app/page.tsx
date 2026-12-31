@@ -65,15 +65,15 @@ export default function VivianneHomePage() {
 
             <nav aria-label="Estancias de Vivienne Wolski" className="flex flex-col gap-3 max-w-sm mx-auto md:mx-0 w-full">
               <Link
-                href="/coleccion"
+                href="/libro"
                 className="apple-press group flex items-center justify-between px-6 py-4 rounded-2xl bg-[#1A1735] border border-[#E6CA7A]/55 hover:bg-[#26214A] text-[#FBF6EC] transition-colors shadow-[0_12px_28px_rgba(26,23,53,0.22)]"
               >
                 <div className="flex flex-col text-left">
                   <span className="text-[9.5px] font-mono uppercase tracking-[0.22em] text-[#E6CA7A]">
-                    3 Productos · $43 USD (Ahorras $10)
+                    17 Capítulos · PDF + EPUB + DOCX · US$27
                   </span>
                   <span className="text-xs uppercase tracking-[0.2em] font-semibold mt-0.5">
-                    Colección completa Vivienne
+                    Cuaderno de Trabajo · Vivienne Wolski
                   </span>
                 </div>
                 <ArrowUpRight className="w-4 h-4 text-[#E6CA7A] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
