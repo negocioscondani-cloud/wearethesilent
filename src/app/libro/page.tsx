@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   Headphones,
   Sparkles,
   BookOpen,
+  Play,
 } from 'lucide-react';
 
 const GUMROAD_CUADERNO_URL = 'https://viviennewolski.gumroad.com/l/audios-vivienne';
@@ -76,50 +77,84 @@ const FORMATS = [
 ];
 
 export default function LibroSalesPage() {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const toggleVideo = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      v.play().then(() => setIsPlaying(true)).catch(() => {});
+    } else {
+      v.pause();
+      setIsPlaying(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F7F1E6] text-[#2B1D14] selection:bg-[#6B1F2A] selection:text-[#F7F1E6]">
       {/* 1. PORTADA */}
-      <section className="px-5 pt-10 pb-14 sm:pt-16 sm:pb-20 max-w-5xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-            <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-[#6B1F2A] font-semibold">
-              Cuaderno de Trabajo · Vivienne Wolski
-            </p>
+      <section className="px-5 pt-10 pb-14 sm:pt-16 sm:pb-20 max-w-5xl mx-auto space-y-10">
+        <div className="max-w-3xl mx-auto text-center space-y-5">
+          <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-[#6B1F2A] font-semibold">
+            Cuaderno de Trabajo · Vivienne Wolski
+          </p>
 
-            <h1 className="font-headline text-4xl sm:text-5xl lg:text-[3.4rem] leading-[1.06] tracking-[-0.02em] text-[#2B1D14]">
-              Cariño, su dinero merece que usted lo conozca
-            </h1>
+          <h1 className="font-headline text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] tracking-[-0.02em] text-[#2B1D14]">
+            Cariño, su dinero merece que usted lo conozca
+          </h1>
 
-            <p className="text-base sm:text-lg text-[#5C4A3E] leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Ordene su dinero y aprenda a generar ingresos, una página a la vez.
-            </p>
+          <p className="text-base sm:text-lg text-[#5C4A3E] leading-relaxed max-w-xl mx-auto">
+            Ordene su dinero y aprenda a generar ingresos, una página a la vez.
+          </p>
+        </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center lg:items-start gap-3">
-              <a
-                href={GUMROAD_CUADERNO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="apple-press w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl bg-[#6B1F2A] hover:bg-[#52161F] text-[#F7F1E6] font-semibold text-sm tracking-wide shadow-[0_14px_30px_rgba(107,31,42,0.22)] transition"
-              >
-                <span>Quiero el cuaderno · US$27</span>
-                <ArrowRight className="w-4 h-4 text-[#E6D5B8]" />
-              </a>
-            </div>
+        {/* Video horizontal 16:9 grande y sin barra de controles */}
+        <div className="w-full max-w-4xl mx-auto">
+          <div
+            onClick={toggleVideo}
+            role="button"
+            tabIndex={0}
+            aria-label={isPlaying ? 'Pausar video' : 'Reproducir video'}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleVideo();
+              }
+            }}
+            className="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden bg-[#2B1D14] border-2 border-[#B08D57] shadow-[0_24px_60px_rgba(43,29,20,0.22)] cursor-pointer group"
+          >
+            <video
+              ref={videoRef}
+              src="/video/vsl-vivienne.mp4"
+              poster="/images/cuaderno-vivienne-horizontal.jpg"
+              playsInline
+              preload="metadata"
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              className="w-full aspect-video object-cover block"
+            />
+            {!isPlaying && (
+              <div className="absolute inset-0 bg-black/25 flex items-center justify-center transition-opacity">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#6B1F2A]/95 text-[#F7F1E6] border-2 border-[#E6D5B8] flex items-center justify-center shadow-2xl group-hover:scale-105 transition-transform">
+                  <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-current ml-1" />
+                </div>
+              </div>
+            )}
           </div>
+        </div>
 
-          {/* Video horizontal 16:9 */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="w-full max-w-md rounded-2xl overflow-hidden bg-[#2B1D14] border-2 border-[#B08D57] shadow-[0_24px_60px_rgba(43,29,20,0.20)]">
-              <video
-                src="/video/vsl-vivienne.mp4"
-                poster="/images/cuaderno-vivienne-horizontal.jpg"
-                controls
-                playsInline
-                preload="metadata"
-                className="w-full aspect-video object-cover block"
-              />
-            </div>
-          </div>
+        <div className="text-center">
+          <a
+            href={GUMROAD_CUADERNO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="apple-press w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-9 py-4 rounded-xl bg-[#6B1F2A] hover:bg-[#52161F] text-[#F7F1E6] font-semibold text-sm tracking-wide shadow-[0_14px_30px_rgba(107,31,42,0.22)] transition"
+          >
+            <span>Quiero el cuaderno · US$27</span>
+            <ArrowRight className="w-4 h-4 text-[#E6D5B8]" />
+          </a>
         </div>
       </section>
 
