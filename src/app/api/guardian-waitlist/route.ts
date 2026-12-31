@@ -1,8 +1,22 @@
 import { NextResponse } from 'next/server';
+import { isAdminAuthenticated } from '@/lib/admin-auth';
+import { fetchGuardianWaitlistLeads } from '@/lib/guardian-waitlist-client';
 
 const FIREBASE_API_KEY = 'AIzaSyA7yo4QDODdnfneSDrfVXwHQv5ESCJdm7c';
 const FIREBASE_PROJECT_ID = 'mesaya-e9644';
 const COLLECTION_NAME = 'guardian_tesoro_waitlist';
+
+export async function GET() {
+  const authenticated = await isAdminAuthenticated();
+  if (!authenticated) {
+    return NextResponse.json(
+      { ok: false, error: 'No autorizado.' },
+      { status: 401 }
+    );
+  }
+  const leads = await fetchGuardianWaitlistLeads();
+  return NextResponse.json({ ok: true, leads });
+}
 
 export async function POST(req: Request) {
   try {

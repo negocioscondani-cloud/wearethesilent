@@ -18,16 +18,9 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import {
-  fetchVivienneWaitlistLeads,
-  VivienneWaitlistLead,
-} from '@/lib/vivienne-waitlist-client';
+import type { VivienneWaitlistLead } from '@/lib/vivienne-waitlist-client';
 
 const LOCAL_LEADS_LIST_KEY = 'vivienne_waitlist_all_leads_v1';
-const ADMIN_SESSION_KEY = 'vivienne_audios_admin_unlocked_v1';
-
-// Contraseñas válidas para acceder al panel
-const VALID_PASSWORDS = ['Vivienne2026!', 'vivienne2026', 'Wolski2026!'];
 
 const GOOGLE_APPS_SCRIPT_DRIP_CODE = `/**
  * ROBOT PERPETUO DE 10 CORREOS DIARIOS DE VIVIENNE WOLSKI
@@ -402,16 +395,13 @@ export default function AudiosAdminPage() {
   const [copiedDripScript, setCopiedDripScript] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedSession = sessionStorage.getItem(ADMIN_SESSION_KEY);
-      if (savedSession === 'true') {
-        setIsUnlocked(true);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setCheckingSession(false);
-    }
+    fetch('/api/admin/session', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.authenticated) setIsUnlocked(true);
+      })
+      .catch(() => {})
+      .finally(() => setCheckingSession(false));
   }, []);
 
   const loadLeads = async () => {
@@ -444,11 +434,21 @@ export default function AudiosAdminPage() {
       // ignore
     }
 
-    // 2. Cargar directamente desde Firestore Database (colección vivienne_waitlist)
-    const remoteLeads = await fetchVivienneWaitlistLeads();
-    remoteLeads.forEach((lead) => {
-      mapByEmail.set(lead.email.toLowerCase(), lead);
-    });
+    // 2. Cargar desde el servidor autenticado (colección vivienne_waitlist)
+    try {
+      const res = await fetch('/api/vivienne-waitlist', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        const remoteLeads: VivienneWaitlistLead[] = Array.isArray(data?.leads) ? data.leads : [];
+        remoteLeads.forEach((lead) => {
+          mapByEmail.set(lead.email.toLowerCase(), lead);
+        });
+      } else if (res.status === 401) {
+        setIsUnlocked(false);
+      }
+    } catch {
+      // ignore
+    }
 
     const combined = Array.from(mapByEmail.values());
     combined.sort((a, b) => (b.createdAtIso || '').localeCompare(a.createdAtIso || ''));
@@ -469,31 +469,31 @@ export default function AudiosAdminPage() {
     }
   }, [isUnlocked]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    const trimmed = passwordInput.trim();
-    if (VALID_PASSWORDS.includes(trimmed)) {
-      setIsUnlocked(true);
-      setPasswordInput('');
-      try {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
-      } catch {
-        // ignore
+    try {
+      const res = await fetch('/api/admin/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: passwordInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.authenticated) {
+        setIsUnlocked(true);
+        setPasswordInput('');
+      } else {
+        setAuthError(data?.error || 'Contraseña incorrecta. Verifica e intenta nuevamente.');
       }
-    } else {
-      setAuthError('Contraseña incorrecta. Verifica e intenta nuevamente.');
+    } catch {
+      setAuthError('No se pudo verificar la contraseña. Intenta de nuevo.');
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsUnlocked(false);
     setLeads([]);
-    try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
-      // ignore
-    }
+    await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => {});
   };
 
   const filteredLeads = useMemo(() => {

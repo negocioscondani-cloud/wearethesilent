@@ -18,13 +18,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
-import {
-  fetchGuardianWaitlistLeads,
-  GuardianWaitlistLead,
-} from '@/lib/guardian-waitlist-client';
-
-const ADMIN_SESSION_KEY = 'guardian_tesoro_admin_unlocked_v1';
-const VALID_PASSWORDS = ['Vivienne2026!', 'vivienne2026', 'Wolski2026!'];
+import type { GuardianWaitlistLead } from '@/lib/guardian-waitlist-client';
 
 const GUARDIAN_CONFIRMATION_SCRIPT = `/**
  * ROBOT DE CORREO DE CONFIRMACIÓN · EL PEQUEÑO GUARDIÁN DEL TESORO
@@ -106,22 +100,25 @@ export default function GuardianAdminPage() {
   const [copiedScript, setCopiedScript] = useState(false);
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true') {
-        setIsUnlocked(true);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setCheckingSession(false);
-    }
+    fetch('/api/admin/session', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.authenticated) setIsUnlocked(true);
+      })
+      .catch(() => {})
+      .finally(() => setCheckingSession(false));
   }, []);
 
   const loadLeads = async () => {
     setLoading(true);
     try {
-      const list = await fetchGuardianWaitlistLeads();
-      setLeads(list);
+      const res = await fetch('/api/guardian-waitlist', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setLeads(Array.isArray(data?.leads) ? data.leads : []);
+      } else if (res.status === 401) {
+        setIsUnlocked(false);
+      }
     } finally {
       setLoading(false);
     }
@@ -131,30 +128,31 @@ export default function GuardianAdminPage() {
     if (isUnlocked) loadLeads();
   }, [isUnlocked]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
-    if (VALID_PASSWORDS.includes(passwordInput.trim())) {
-      setIsUnlocked(true);
-      setPasswordInput('');
-      try {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
-      } catch {
-        // ignore
+    try {
+      const res = await fetch('/api/admin/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: passwordInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.authenticated) {
+        setIsUnlocked(true);
+        setPasswordInput('');
+      } else {
+        setAuthError(data?.error || 'Contraseña incorrecta.');
       }
-    } else {
-      setAuthError('Contraseña incorrecta.');
+    } catch {
+      setAuthError('No se pudo verificar la contraseña.');
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsUnlocked(false);
     setLeads([]);
-    try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
-      // ignore
-    }
+    await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => {});
   };
 
   const filteredLeads = useMemo(() => {
