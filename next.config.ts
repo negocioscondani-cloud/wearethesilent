@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: '/cuaderno',
+        destination: '/libro',
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

@@ -1,3 +1,5 @@
-import CuadernoVivienneSalesPage from '@/app/audios/cuaderno/page';
+import { redirect } from 'next/navigation';
 
-export default CuadernoVivienneSalesPage;
+export default function CuadernoRedirectPage() {
+  redirect('/libro');
+}

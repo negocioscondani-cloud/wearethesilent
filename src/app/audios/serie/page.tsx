@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { EPISODES_INDEX, type EpisodeIndexItem } from '@/app/audios/escuchar/page';
 
-const GUMROAD_WORKBOOK_URL = 'https://viviennewolski.gumroad.com/l/audios-vivienne';
+const LIBRO_URL = '/libro';
+const AUDIOS_REGISTRO_URL = '/audios';
 const STORAGE_KEY = 'vivienne_serie_directa_v1';
 const FREE_EPISODES = EPISODES_INDEX.slice(0, 3);
 
@@ -306,16 +307,14 @@ export default function AudiosSerieDirectaPage() {
           <span>Vivienne Wolski</span>
         </Link>
 
-        <a
-          href={GUMROAD_WORKBOOK_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href={LIBRO_URL}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] text-[10px] font-mono uppercase tracking-[0.2em] transition shadow-sm"
         >
           <BookOpen className="w-3 h-3" />
-          <span>Cuaderno de Trabajo</span>
+          <span>Cuaderno · US$27</span>
           <ArrowRight className="w-3 h-3" />
-        </a>
+        </Link>
       </header>
 
       <main className="flex-1 w-full">
@@ -342,15 +341,13 @@ export default function AudiosSerieDirectaPage() {
                   <span>Escuchar los 3 Audios Seguidos</span>
                 </button>
 
-                <a
-                  href={GUMROAD_WORKBOOK_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href={LIBRO_URL}
                   className="inline-flex items-center gap-2 px-5 py-4 rounded-xl border border-[#B08D57]/70 hover:bg-[#B08D57]/15 text-[#E6D5B8] font-mono text-[11px] uppercase tracking-[0.2em] transition"
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>Ver el Workbook (PDF + EPUB)</span>
-                </a>
+                  <span>Ver el Cuaderno · US$27</span>
+                </Link>
               </div>
             </div>
 
@@ -469,7 +466,7 @@ export default function AudiosSerieDirectaPage() {
                 );
               })}
 
-              {/* Unlock all 10 audios + Workbook CTA card */}
+              {/* Unlock all audios + Workbook CTA card */}
               <div className="my-6 p-6 sm:p-7 rounded-2xl bg-gradient-to-br from-[#2B1D14] to-[#3E2429] text-[#F7F1E6] border-2 border-[#B08D57] shadow-xl flex flex-col sm:flex-row items-center gap-5">
                 <div className="relative w-24 h-36 rounded-xl overflow-hidden border border-[#B08D57] shrink-0 shadow-md">
                   <Image
@@ -482,26 +479,24 @@ export default function AudiosSerieDirectaPage() {
                 </div>
                 <div className="flex-1 space-y-2.5 text-center sm:text-left">
                   <h3 className="font-headline text-xl sm:text-2xl text-[#F7F1E6]">
-                    ¿Quieres escuchar más audios? Consigue el Cuaderno
+                    Regístrese gratis y reciba un audio por día
                   </h3>
                   <p className="text-xs sm:text-sm text-[#E6D5B8]/90 leading-relaxed">
-                    Al obtener el <strong>Cuaderno de Trabajo de Vivienne</strong> (PDF + EPUB), pones todo en práctica con tus números reales y accedes a los <strong>10 audios completos</strong> para tenerlos siempre a mano.
+                    También puede llevar el <strong>Cuaderno de Trabajo de Vivienne</strong> (30 páginas y 17 capítulos · US$27) con sus <strong>2 bonos incluidos</strong>: Asistente con IA y El Pequeño Guardián del Tesoro.
                   </p>
                   <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-3">
-                    <a
-                      href={GUMROAD_WORKBOOK_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href={AUDIOS_REGISTRO_URL}
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#B08D57] hover:bg-[#C9A469] text-[#2B1D14] font-mono text-[11px] font-bold uppercase tracking-[0.18em] transition shadow-md"
                     >
-                      <span>Conseguir el Cuaderno + Todos los Audios</span>
+                      <span>Registrarme gratis</span>
                       <ArrowRight className="w-3.5 h-3.5" />
-                    </a>
+                    </Link>
                     <Link
-                      href="/cuaderno"
+                      href={LIBRO_URL}
                       className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#E6D5B8] underline underline-offset-4 hover:text-white"
                     >
-                      Ver capítulos
+                      Ver Cuaderno · US$27
                     </Link>
                   </div>
                 </div>
@@ -676,33 +671,25 @@ export default function AudiosSerieDirectaPage() {
                 <ul className="space-y-2 text-xs text-[#5C4A3E]">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0 mt-0.5" />
-                    <span>PDF de 22 páginas listo para imprimir o llenar</span>
+                    <span>30 páginas y 17 capítulos (PDF + EPUB + DOCX)</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0 mt-0.5" />
-                    <span>Versión EPUB para leer en celular o tablet</span>
+                    <span>Bono 1: Asistente con IA</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#6B1F2A] shrink-0 mt-0.5" />
-                    <span>Talleres paso a paso y tu Plan de 30 días</span>
+                    <span>Bono 2: El Pequeño Guardián del Tesoro</span>
                   </li>
                 </ul>
 
                 <div className="space-y-2.5">
-                  <a
-                    href={GUMROAD_WORKBOOK_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    href={LIBRO_URL}
                     className="w-full py-3.5 px-5 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-[11px] uppercase tracking-[0.2em] transition flex items-center justify-center gap-2 shadow-md"
                   >
-                    <span>Descargar el Workbook Ahora</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <Link
-                    href="/cuaderno"
-                    className="block text-center text-[11px] font-mono uppercase tracking-[0.18em] text-[#6B1F2A] hover:text-[#2B1D14] transition"
-                  >
-                    Ver todos los detalles del Cuaderno →
+                    <span>Quiero el Cuaderno · US$27</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -715,10 +702,8 @@ export default function AudiosSerieDirectaPage() {
           <div className="max-w-5xl mx-auto px-5 sm:px-8">
             <div className="rounded-3xl bg-[#2B1D14] text-[#F7F1E6] border-2 border-[#B08D57] p-7 sm:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center shadow-2xl">
               <div className="md:col-span-4 flex justify-center">
-                <a
-                  href={GUMROAD_WORKBOOK_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href={LIBRO_URL}
                   className="relative w-48 sm:w-56 aspect-[9/14] rounded-2xl overflow-hidden border-2 border-[#B08D57] shadow-2xl block group"
                 >
                   <Image
@@ -728,7 +713,7 @@ export default function AudiosSerieDirectaPage() {
                     sizes="224px"
                     className="object-cover group-hover:scale-105 transition duration-500"
                   />
-                </a>
+                </Link>
               </div>
 
               <div className="md:col-span-8 space-y-5">
@@ -737,30 +722,28 @@ export default function AudiosSerieDirectaPage() {
                 </h2>
 
                 <p className="text-sm text-[#E6D5B8]/90 leading-relaxed">
-                  Los audios te dan la claridad. <strong>El Cuaderno de Trabajo de Vivienne</strong> te sienta con papel, lápiz y tus cifras reales para aplicar el sistema 25-15-50-10, auditar tus fugas, ordenar tus deudas y calcular tu cifra exacta de libertad.
+                  <strong>El Cuaderno de Trabajo de Vivienne</strong> (30 páginas y 17 capítulos · US$27) incluye versión PDF, EPUB y DOCX para llenar, más 2 bonos: Asistente con IA y El Pequeño Guardián del Tesoro.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#E6D5B8]">
                   <div className="flex items-center gap-2">
                     <FileText className="w-4 h-4 text-[#B08D57] shrink-0" />
-                    <span>PDF de 22 páginas imprimible</span>
+                    <span>30 páginas y 17 capítulos (PDF, EPUB y DOCX)</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Smartphone className="w-4 h-4 text-[#B08D57] shrink-0" />
-                    <span>EPUB para celular y tablet</span>
+                    <span>Incluye 2 bonos · US$27</span>
                   </div>
                 </div>
 
                 <div className="pt-2 flex flex-wrap items-center gap-4">
-                  <a
-                    href={GUMROAD_WORKBOOK_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    href={LIBRO_URL}
                     className="inline-flex items-center gap-2.5 px-7 py-4 rounded-xl bg-[#B08D57] hover:bg-[#C9A469] text-[#2B1D14] font-mono text-xs font-bold uppercase tracking-[0.22em] transition shadow-lg"
                   >
-                    <span>Obtener El Cuaderno de Trabajo</span>
+                    <span>Quiero el Cuaderno · US$27</span>
                     <ArrowRight className="w-4 h-4" />
-                  </a>
+                  </Link>
 
                   <button
                     type="button"
@@ -833,10 +816,10 @@ export default function AudiosSerieDirectaPage() {
                 </div>
                 <div className="space-y-2 text-center sm:text-left">
                   <h3 className="font-headline text-2xl sm:text-3xl text-[#2B1D14] leading-tight">
-                    ¿Quieres escuchar más audios y ponerlo en práctica?
+                    Regístrese gratis y reciba un audio por día
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5C4A3E] leading-relaxed">
-                    Consigue el <strong>Cuaderno de Trabajo de Vivienne</strong> (PDF + EPUB) para llevar todo a tus números reales y acceder a los <strong>10 audios completos</strong> para tenerlos siempre a mano.
+                    También puede llevar el <strong>Cuaderno de Trabajo de Vivienne</strong> (30 páginas y 17 capítulos · US$27) con los 2 bonos incluidos: Asistente con IA y El Pequeño Guardián del Tesoro.
                   </p>
                 </div>
               </div>
@@ -851,31 +834,29 @@ export default function AudiosSerieDirectaPage() {
                 <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[#5C4A3E]">
                   <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#6B1F2A]" />
-                    PDF imprimible (22 págs.)
+                    30 páginas y 17 capítulos
                   </span>
                   <span className="flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#6B1F2A]" />
-                    Versión EPUB incluida
+                    2 bonos incluidos · US$27
                   </span>
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <a
-                  href={GUMROAD_WORKBOOK_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href={LIBRO_URL}
                   className="w-full py-4 px-6 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.22em] transition flex items-center justify-center gap-2 shadow-lg"
                 >
-                  <span>Obtener El Cuaderno de Trabajo Ahora</span>
+                  <span>Quiero el Cuaderno · US$27</span>
                   <ArrowRight className="w-4 h-4" />
-                </a>
+                </Link>
 
                 <Link
-                  href="/cuaderno"
+                  href={AUDIOS_REGISTRO_URL}
                   className="block w-full py-2.5 text-center text-[11px] font-mono uppercase tracking-[0.2em] text-[#6B1F2A] hover:text-[#2B1D14] transition"
                 >
-                  Ver todos los capítulos del Cuaderno →
+                  Regístrese gratis y reciba un audio por día →
                 </Link>
               </div>
             </div>

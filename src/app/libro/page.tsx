@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -326,6 +327,48 @@ export default function LibroSalesPage() {
             <span>Quiero el cuaderno · US$27</span>
             <ArrowRight className="w-4 h-4 text-[#E6D5B8]" />
           </a>
+        </div>
+      </section>
+
+      {/* PÁGINAS POR DENTRO (3 imágenes) */}
+      <section className="px-5 pb-14 sm:pb-20 max-w-5xl mx-auto space-y-6">
+        <div className="text-center space-y-2">
+          <p className="text-[11px] font-mono uppercase tracking-[0.24em] text-[#B08D57] font-semibold">
+            Vista previa
+          </p>
+          <h2 className="font-headline text-3xl sm:text-4xl text-[#2B1D14]">
+            Páginas por dentro
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#B08D57]/50 bg-[#FFFDF8] shadow-sm">
+            <Image
+              src="/images/cuaderno-vivienne-horizontal.jpg"
+              alt="Vista previa del Cuaderno de Trabajo de Vivienne"
+              fill
+              sizes="(max-width: 640px) 92vw, 320px"
+              className="object-cover"
+            />
+          </div>
+          <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#B08D57]/50 bg-[#FFFDF8] shadow-sm">
+            <Image
+              src="/images/cuaderno-vivienne-vertical.jpg"
+              alt="Portada e interior del Cuaderno de Trabajo"
+              fill
+              sizes="(max-width: 640px) 92vw, 320px"
+              className="object-cover"
+            />
+          </div>
+          <div className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-[#B08D57]/50 bg-[#FFFDF8] shadow-sm">
+            <Image
+              src="/images/guardian/mision-03-frascos.jpg"
+              alt="Ilustración del bono El Pequeño Guardián del Tesoro"
+              fill
+              sizes="(max-width: 640px) 92vw, 320px"
+              className="object-cover"
+            />
+          </div>
         </div>
       </section>
 
