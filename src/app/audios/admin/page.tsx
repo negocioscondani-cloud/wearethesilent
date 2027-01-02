@@ -19,6 +19,8 @@ import {
   EyeOff,
 } from 'lucide-react';
 import type { VivienneWaitlistLead } from '@/lib/vivienne-waitlist-client';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { app } from '@/lib/firebase-client';
 
 const LOCAL_LEADS_LIST_KEY = 'vivienne_waitlist_all_leads_v1';
 
@@ -469,30 +471,39 @@ export default function AudiosAdminPage() {
     }
   }, [isUnlocked]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleLogin = async () => {
     setAuthError('');
     try {
+      const auth = getAuth(app);
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(auth, provider);
+      const idToken = await cred.user.getIdToken();
+
       const res = await fetch('/api/admin/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput.trim() }),
+        body: JSON.stringify({ idToken }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.authenticated) {
         setIsUnlocked(true);
-        setPasswordInput('');
       } else {
-        setAuthError(data?.error || 'Contraseña incorrecta. Verifica e intenta nuevamente.');
+        await signOut(auth).catch(() => {});
+        setAuthError(data?.error || 'Este correo no tiene permiso de administrador.');
       }
     } catch {
-      setAuthError('No se pudo verificar la contraseña. Intenta de nuevo.');
+      setAuthError('No se pudo iniciar sesión con Google. Intenta de nuevo.');
     }
   };
 
   const handleLogout = async () => {
     setIsUnlocked(false);
     setLeads([]);
+    try {
+      await signOut(getAuth(app));
+    } catch {
+      // ignore
+    }
     await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => {});
   };
 
@@ -628,35 +639,7 @@ export default function AudiosAdminPage() {
               </p>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="admin-pass"
-                  className="block text-[10px] font-mono uppercase tracking-[0.18em] text-[#5C4A3E] mb-1.5"
-                >
-                  Contraseña de Administrador
-                </label>
-                <div className="relative">
-                  <input
-                    id="admin-pass"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    autoFocus
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    placeholder="Ingresa tu contraseña..."
-                    className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] focus:border-[#6B1F2A] text-sm text-[#2B1D14] placeholder-[#9C8F85] focus:outline-none transition"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A7665] hover:text-[#2B1D14] cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
+            <div className="space-y-4">
               {authError && (
                 <p className="text-xs text-[#6B1F2A] font-medium bg-[#6B1F2A]/10 px-3 py-2 rounded-lg text-center">
                   {authError}
@@ -664,12 +647,13 @@ export default function AudiosAdminPage() {
               )}
 
               <button
-                type="submit"
+                type="button"
+                onClick={handleGoogleLogin}
                 className="w-full py-3.5 px-6 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.22em] transition shadow-md cursor-pointer"
               >
-                Desbloquear Panel
+                Iniciar sesión con Google
               </button>
-            </form>
+            </div>
           </div>
         </main>
 

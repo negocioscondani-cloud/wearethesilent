@@ -19,6 +19,8 @@ import {
   Users,
 } from 'lucide-react';
 import type { GuardianWaitlistLead } from '@/lib/guardian-waitlist-client';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { app } from '@/lib/firebase-client';
 
 const GUARDIAN_CONFIRMATION_SCRIPT = `/**
  * ROBOT DE CORREO DE CONFIRMACIÓN · EL PEQUEÑO GUARDIÁN DEL TESORO
@@ -128,30 +130,39 @@ export default function GuardianAdminPage() {
     if (isUnlocked) loadLeads();
   }, [isUnlocked]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleLogin = async () => {
     setAuthError('');
     try {
+      const auth = getAuth(app);
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(auth, provider);
+      const idToken = await cred.user.getIdToken();
+
       const res = await fetch('/api/admin/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput.trim() }),
+        body: JSON.stringify({ idToken }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.authenticated) {
         setIsUnlocked(true);
-        setPasswordInput('');
       } else {
-        setAuthError(data?.error || 'Contraseña incorrecta.');
+        await signOut(auth).catch(() => {});
+        setAuthError(data?.error || 'Este correo no tiene permiso de administrador.');
       }
     } catch {
-      setAuthError('No se pudo verificar la contraseña.');
+      setAuthError('No se pudo iniciar sesión con Google. Intenta de nuevo.');
     }
   };
 
   const handleLogout = async () => {
     setIsUnlocked(false);
     setLeads([]);
+    try {
+      await signOut(getAuth(app));
+    } catch {
+      // ignore
+    }
     await fetch('/api/admin/session', { method: 'DELETE' }).catch(() => {});
   };
 
@@ -218,10 +229,7 @@ export default function GuardianAdminPage() {
         </header>
 
         <main className="flex-1 flex items-center justify-center px-5 py-12">
-          <form
-            onSubmit={handleLogin}
-            className="w-full max-w-md p-8 rounded-2xl bg-[#FAF5EC] border border-[#B08D57]/60 shadow-lg space-y-5"
-          >
+          <div className="w-full max-w-md p-8 rounded-2xl bg-[#FAF5EC] border border-[#B08D57]/60 shadow-lg space-y-5">
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-2xl bg-[#6B1F2A]/10 text-[#6B1F2A] flex items-center justify-center mx-auto">
                 <Lock className="w-5 h-5" />
@@ -232,25 +240,6 @@ export default function GuardianAdminPage() {
               </p>
             </div>
 
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                autoFocus
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Contraseña privada..."
-                className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#F7F1E6] border border-[#D8CBB8] text-sm focus:outline-none focus:border-[#6B1F2A]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((p) => !p)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A7665] cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-
             {authError && (
               <p className="text-xs text-[#6B1F2A] text-center bg-[#6B1F2A]/10 py-2 rounded-lg">
                 {authError}
@@ -258,12 +247,13 @@ export default function GuardianAdminPage() {
             )}
 
             <button
-              type="submit"
+              type="button"
+              onClick={handleGoogleLogin}
               className="w-full py-3.5 rounded-xl bg-[#6B1F2A] hover:bg-[#2B1D14] text-[#F7F1E6] font-mono text-xs uppercase tracking-[0.2em] cursor-pointer"
             >
-              Entrar al Panel
+              Iniciar sesión con Google
             </button>
-          </form>
+          </div>
         </main>
 
         <footer className="py-5 text-center text-[10px] font-mono uppercase tracking-[0.22em] text-[#8A7665]">
